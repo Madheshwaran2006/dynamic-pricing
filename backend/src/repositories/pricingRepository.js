@@ -87,4 +87,40 @@ const history = (productId) =>
     .prepare('SELECT * FROM price_history WHERE product_id = ? ORDER BY id DESC LIMIT 100')
     .all(productId);
 
-module.exports = { inputs, replacePending, list, find, approve, reject, history };
+// Everything the assistant needs to explain one recommendation, already rounded.
+const facts = (productId, id) =>
+  db
+    .prepare(
+      `SELECT p.name, p.sku, p.category, r.status, r.original_price, r.recommended_price,
+              r.change_pct, ROUND(r.expected_profit_original) AS expected_profit_original,
+              ROUND(r.expected_profit_recommended) AS expected_profit_recommended,
+              r.elasticity, r.reason, p.cost_price, p.min_margin_pct, m.trend_label,
+              m.growth_pct AS demand_growth_pct, m.stock_status,
+              ROUND(m.days_of_stock, 1) AS days_of_stock
+         FROM price_recommendations r JOIN products p ON p.id = r.product_id
+         LEFT JOIN product_metrics m ON m.product_id = p.id
+        WHERE r.id = ? AND p.id = ?`,
+    )
+    .get(id, productId);
+
+const decisions = (id) =>
+  db
+    .prepare(
+      `SELECT r.id, p.name, p.sku, r.status, r.original_price, r.recommended_price, r.reason,
+              r.manager_note
+         FROM price_recommendations r JOIN products p ON p.id = r.product_id
+        WHERE r.status != 'pending' AND (@id IS NULL OR r.id = @id) ORDER BY r.id`,
+    )
+    .all({ id: id ?? null });
+
+module.exports = {
+  inputs,
+  replacePending,
+  list,
+  find,
+  approve,
+  reject,
+  history,
+  facts,
+  decisions,
+};

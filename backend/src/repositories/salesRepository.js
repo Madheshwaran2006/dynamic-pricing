@@ -23,7 +23,8 @@ const totals = (query) =>
   db
     .prepare(
       `SELECT COUNT(*) AS rows, COALESCE(SUM(s.units_sold), 0) AS units,
-              MIN(s.date) AS first_date, MAX(s.date) AS last_date
+              MIN(s.date) AS first_date, MAX(s.date) AS last_date,
+              COALESCE(SUM(s.units_sold * s.unit_price), 0) AS revenue
          FROM sales s ${WHERE}`,
     )
     .get(filters(query));

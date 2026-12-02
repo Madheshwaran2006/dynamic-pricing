@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download } from 'lucide-react';
+import { Download, Sparkles } from 'lucide-react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { fetchReportSummary } from '../api/ai';
 import { fetchDeclining, fetchEvaluation } from '../api/analysis';
+import AiAnswer from '../components/AiAnswer';
 import { errorMessage } from '../api/client';
 import { downloadReport, fetchCategory } from '../api/dashboard';
 import { fetchProducts } from '../api/products';
@@ -58,6 +60,8 @@ function elasticityCurves(evaluation, products) {
 export default function Reports() {
   const [form, setForm] = useState({ type: 'sales', from: '', to: '', format: 'pdf' });
   const [busy, setBusy] = useState(false);
+  const [includeSummary, setIncludeSummary] = useState(true);
+  const [summary, setSummary] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const toast = useToast();
 
@@ -72,11 +76,27 @@ export default function Reports() {
   const snapshot = form.type === 'inventory';
   const invalid = !snapshot && form.from && form.to && form.from > form.to;
 
-  const download = async (e) => {
-    e.preventDefault();
-    const params = { format: form.format };
+  const range = () => {
+    const params = {};
     if (!snapshot && form.from) params.from = form.from;
     if (!snapshot && form.to) params.to = form.to;
+    return params;
+  };
+
+  const summarise = async () => {
+    const label = TYPES[form.type];
+    setSummary({ label, loading: true });
+    try {
+      setSummary({ label, result: await fetchReportSummary(form.type, range()) });
+    } catch (err) {
+      setSummary({ label, error: errorMessage(err) });
+    }
+  };
+
+  const download = async (e) => {
+    e.preventDefault();
+    const params = { format: form.format, ...range() };
+    if (includeSummary && form.format !== 'csv') params.summary = '1';
     setBusy(true);
     try {
       await downloadReport(form.type, params);
@@ -88,7 +108,10 @@ export default function Reports() {
     }
   };
 
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const set = (key) => (e) => {
+    setForm({ ...form, [key]: e.target.value });
+    setSummary(null);
+  };
   const options = (map) =>
     Object.entries(map).map(([value, label]) => (
       <option key={value} value={value}>
@@ -125,6 +148,20 @@ export default function Reports() {
             <Download size={16} /> {busy ? 'Preparing…' : 'Download'}
           </button>
         </form>
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              disabled={form.format === 'csv'}
+              checked={includeSummary && form.format !== 'csv'}
+              onChange={(e) => setIncludeSummary(e.target.checked)}
+            />
+            Include AI summary in Excel and PDF
+          </label>
+          <button type="button" className="btn-secondary" disabled={invalid || summary?.loading} onClick={summarise}>
+            <Sparkles size={16} /> Preview AI summary
+          </button>
+        </div>
         <p className="mt-2 text-xs text-slate-500">
           {invalid
             ? 'The From date is after the To date.'
@@ -133,6 +170,15 @@ export default function Reports() {
               : 'Leave the dates empty to include everything.'}
         </p>
       </Card>
+      {summary && (
+        <Card title={`Executive summary: ${summary.label} report`}>
+          {summary.loading && <p className="animate-pulse text-sm text-slate-500">Writing… this can take a minute.</p>}
+          {summary.error && <p className="text-sm text-down-fg">{summary.error}</p>}
+          {summary.result && (
+            <AiAnswer result={{ answer: summary.result.summary, unverified_numbers: summary.result.unverified_numbers }} />
+          )}
+        </Card>
+      )}
       {analytics && (
         <>
           <div className="grid gap-6 xl:grid-cols-2">
