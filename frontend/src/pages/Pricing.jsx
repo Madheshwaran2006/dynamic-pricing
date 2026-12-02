@@ -1,185 +1,200 @@
-import { useState } from 'react';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, RefreshCw, SlidersHorizontal } from 'lucide-react';
-import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useCallback, useEffect, useState } from 'react';
+import { Check, Play, SlidersHorizontal, X } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { errorMessage } from '../api/client';
+import { decide, fetchRecommendations, runPricing } from '../api/pricing';
 import Badge from '../components/Badge';
 import Card from '../components/Card';
+import ConfirmDialog from '../components/ConfirmDialog';
 import DataTable from '../components/DataTable';
 import Drawer from '../components/Drawer';
+import EmptyState from '../components/EmptyState';
+import ErrorState from '../components/ErrorState';
+import LoadingSkeleton from '../components/LoadingSkeleton';
+import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
+import PriceHistory from '../components/PriceHistory';
+import PriceSimulator from '../components/PriceSimulator';
 import Segmented from '../components/Segmented';
-import Thumb from '../components/Thumb';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
-import { products } from '../data/uiMockData';
 import { formatMoney, formatPercent } from '../format';
 
-const trendIcons = { Rising: ArrowUpRight, Stable: ArrowRight, Declining: ArrowDownRight };
-// Illustrative only. The real pricing engine lives in the ML service.
-const weeklyUnits = (p, price) => Math.round(40 * (price / p.price) ** p.elasticity);
-const rows = products.map((p) => ({
-  ...p,
-  changePct: (p.recommended / p.price - 1) * 100,
-  margin: (1 - p.cost / p.recommended) * 100,
-}));
-
-function Simulator({ product }) {
-  const [price, setPrice] = useState(product.recommended);
-  const low = Math.max(product.min, Math.round(product.price * 0.85));
-  const high = product.max;
-  const curve = Array.from({ length: 21 }, (_, i) => {
-    const x = Math.round(low + ((high - low) * i) / 20);
-    return { price: x, units: Number((40 * (x / product.price) ** product.elasticity).toFixed(1)) };
-  });
-  const stats = [
-    ['Predicted Weekly Units', weeklyUnits(product, price)],
-    ['Projected Weekly Profit', formatMoney((price - product.cost) * weeklyUnits(product, price))],
-  ];
-
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <Thumb />
-        <div>
-          <p className="font-medium">{product.name}</p>
-          <p className="text-xs text-slate-500">
-            {product.sku} · current {formatMoney(product.price)}
-          </p>
-        </div>
-      </div>
-      <label className="block">
-        <span className="text-sm text-slate-500">Target price</span>
-        <span className="block text-3xl font-semibold">{formatMoney(price)}</span>
-        <input type="range" className="mt-2 w-full" min={low} max={high} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
-        <span className="flex justify-between text-xs text-slate-500">
-          <span>{formatMoney(low)}</span>
-          <span>{formatMoney(high)}</span>
-        </span>
-      </label>
-      <div className="grid grid-cols-2 gap-3">
-        {stats.map(([label, value]) => (
-          <Card key={label}>
-            <p className="text-xs text-slate-500">{label}</p>
-            <p className="text-xl font-semibold">{value}</p>
-          </Card>
-        ))}
-      </div>
-      <Card title="Demand curve (illustrative)">
-        <ResponsiveContainer width="100%" height={200}>
-          <LineChart data={curve}>
-            <CartesianGrid stroke="#E1E3E5" vertical={false} />
-            <XAxis dataKey="price" type="number" domain={[low, high]} fontSize={12} />
-            <YAxis fontSize={12} width={32} />
-            <Tooltip labelFormatter={formatMoney} />
-            <Line name="Weekly units" dataKey="units" type="monotone" stroke="#4F46E5" strokeWidth={2} dot={false} />
-            <ReferenceDot x={price} y={weeklyUnits(product, price)} r={5} fill="#0D9488" />
-          </LineChart>
-        </ResponsiveContainer>
-      </Card>
-    </div>
-  );
-}
+const STATUSES = ['pending', 'approved', 'rejected'];
 
 export default function Pricing() {
-  const [mode, setMode] = useState('Hybrid AI');
+  const [status, setStatus] = useState('pending');
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  const [skipped, setSkipped] = useState([]);
+  const [running, setRunning] = useState(false);
   const [selected, setSelected] = useState([]);
-  const [applied, setApplied] = useState([]);
+  const [bulk, setBulk] = useState(false);
+  const [deciding, setDeciding] = useState(null);
+  const [note, setNote] = useState('');
   const [simulating, setSimulating] = useState(null);
   const [open, setOpen] = useState(false);
+  const [version, setVersion] = useState(0);
   const toast = useToast();
   const { hasRole } = useAuth();
-  const canApprove = hasRole('manager');
+  const canDecide = hasRole('manager');
 
-  const flip = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const load = useCallback(async () => {
+    try {
+      setRows(await fetchRecommendations(status));
+      setError('');
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }, [status]);
+
+  useEffect(() => {
+    setRows(null);
+    setSelected([]);
+    load();
+  }, [load]);
+
+  const refresh = async () => {
+    setSelected([]);
+    await load();
+    setVersion((v) => v + 1);
+  };
+
+  const run = async () => {
+    setRunning(true);
+    try {
+      const result = await runPricing();
+      setSkipped(result.skipped);
+      toast(`${result.created} recommendation(s) created`);
+      setStatus('pending');
+      await refresh();
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const apply = async (ids, action, text) => {
+    let done = 0;
+    for (const id of ids) {
+      try {
+        await decide(id, action, text);
+        done += 1;
+      } catch (err) {
+        toast(errorMessage(err), 'error');
+      }
+    }
+    if (done) toast(`${done} recommendation(s) ${action === 'approve' ? 'approved' : 'rejected'}`);
+    await refresh();
+  };
+
+  const closeModal = useCallback(() => setDeciding(null), []);
+  const ask = (rec, action) => {
+    setNote('');
+    setDeciding({ rec, action });
+  };
+  const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const pending = status === 'pending';
 
   const columns = [
     {
-      key: 'select',
-      label: '',
-      sortable: false,
-      render: (r) => (
-        <input type="checkbox" aria-label={`Select ${r.name}`} checked={selected.includes(r.id)} onChange={() => setSelected(flip(selected, r.id))} />
-      ),
-    },
-    {
       key: 'name',
       label: 'Product & Stock',
+      searchKeys: ['sku'],
       render: (r) => (
-        <div className="flex items-center gap-3">
-          <Thumb />
-          <div>
-            <p className="font-medium text-slate-900">{r.name}</p>
-            <Badge>{r.status}</Badge>
+        <div>
+          <p className="font-medium text-slate-900">{r.name}</p>
+          <div className="mt-1 flex gap-1">
+            {r.stock_status && <Badge>{r.stock_status}</Badge>}
+            {r.trend_label && <Badge>{r.trend_label}</Badge>}
           </div>
         </div>
       ),
     },
     {
-      key: 'trend',
-      label: 'Demand Trend',
-      render: (r) => {
-        const Icon = trendIcons[r.trend];
-        return (
-          <Badge tone={{ Rising: 'green', Declining: 'red' }[r.trend] || 'gray'}>
-            <Icon size={14} className="mr-1" />
-            {r.trend}
-          </Badge>
-        );
-      },
-    },
-    {
-      key: 'price',
-      label: 'Original Price',
+      key: 'original_price',
+      label: 'Original',
       align: 'right',
-      render: (r) => <span className={r.changePct ? 'text-slate-400 line-through' : ''}>{formatMoney(r.price)}</span>,
+      render: (r) => <span className="text-slate-400 line-through">{formatMoney(r.original_price)}</span>,
     },
     {
-      key: 'recommended',
+      key: 'recommended_price',
       label: 'Recommended',
       align: 'right',
-      render: (r) => <strong className="text-slate-900">{formatMoney(r.recommended)}</strong>,
+      render: (r) => <strong className="text-slate-900">{formatMoney(r.recommended_price)}</strong>,
     },
     {
-      key: 'changePct',
-      label: 'Change %',
+      key: 'change_pct',
+      label: 'Change',
       align: 'right',
-      render: (r) => <Badge tone={r.changePct > 0 ? 'green' : r.changePct < 0 ? 'red' : 'gray'}>{formatPercent(r.changePct)}</Badge>,
+      render: (r) => <Badge tone={r.change_pct > 0 ? 'green' : 'red'}>{formatPercent(r.change_pct)}</Badge>,
     },
-    { key: 'margin', label: 'Est. Margin', align: 'right', render: (r) => `${r.margin.toFixed(1)}%` },
     {
+      key: 'expected_profit_recommended',
+      label: '30-day profit',
+      align: 'right',
+      render: (r) => (
+        <div className="whitespace-nowrap">
+          <p className="font-medium">{formatMoney(r.expected_profit_recommended)}</p>
+          <p className="text-xs text-slate-500">was {formatMoney(r.expected_profit_original)}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'reason',
+      label: 'Reason',
+      sortable: false,
+      render: (r) => (
+        <p className="min-w-[16rem] max-w-sm text-xs text-slate-600">
+          {r.reason}
+          {r.manager_note && <span className="mt-1 block italic">Note: {r.manager_note}</span>}
+        </p>
+      ),
+    },
+  ];
+  if (pending) {
+    if (canDecide) {
+      columns.unshift({
+        key: 'select',
+        label: '',
+        sortable: false,
+        render: (r) => (
+          <input type="checkbox" aria-label={`Select ${r.name}`} checked={selected.includes(r.id)} onChange={() => toggle(r.id)} />
+        ),
+      });
+    }
+    columns.push({
       key: 'actions',
       label: 'Actions',
       sortable: false,
-      render: (r) => {
-        const done = applied.includes(r.id);
-        return (
-          <div className="flex gap-2">
-            {canApprove && (
-              <button
-                aria-pressed={done}
-                className={done ? 'btn-secondary !text-up-fg' : 'btn-primary'}
-                onClick={() => {
-                  toast(done ? `Undone for ${r.name}` : `Price applied for ${r.name} (sample data only)`);
-                  setApplied(flip(applied, r.id));
-                }}
-              >
-                {done && <Check size={16} />}
-                {done ? 'Applied' : 'Apply'}
+      render: (r) => (
+        <div className="flex gap-2">
+          {canDecide && (
+            <>
+              <button className="btn-primary !px-2" aria-label={`Approve ${r.name}`} title="Approve" onClick={() => ask(r, 'approve')}>
+                <Check size={16} />
               </button>
-            )}
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                setSimulating(r);
-                setOpen(true);
-              }}
-            >
-              <SlidersHorizontal size={16} /> Simulate
-            </button>
-          </div>
-        );
-      },
-    },
-  ];
+              <button className="btn-secondary !px-2" aria-label={`Reject ${r.name}`} title="Reject" onClick={() => ask(r, 'reject')}>
+                <X size={16} />
+              </button>
+            </>
+          )}
+          <button
+            className="btn-secondary !px-2"
+            aria-label={`Simulate ${r.name}`}
+            title="Simulate"
+            onClick={() => {
+              setSimulating(r);
+              setOpen(true);
+            }}
+          >
+            <SlidersHorizontal size={16} />
+          </button>
+        </div>
+      ),
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -187,31 +202,107 @@ export default function Pricing() {
         title="Pricing"
         actions={
           <>
-            <Segmented label="Strategy" options={['Demand-Based', 'Stock-Driven', 'Hybrid AI']} value={mode} onChange={setMode} />
-            <button className="btn-secondary" onClick={() => toast(`${mode} recalculation is not connected yet`)}>
-              <RefreshCw size={16} /> Recalculate Prices
-            </button>
-            {canApprove && (
-              <button
-                className="btn-primary"
-                disabled={!selected.length}
-                onClick={() => {
-                  setApplied([...new Set([...applied, ...selected])]);
-                  toast(`${selected.length} price(s) approved (sample data only)`);
-                  setSelected([]);
-                }}
-              >
-                Approve Selected
-              </button>
+            <Segmented label="Status" options={STATUSES} value={status} onChange={setStatus} />
+            {canDecide && (
+              <>
+                <button className="btn-secondary" disabled={running} onClick={run}>
+                  <Play size={16} /> {running ? 'Running…' : 'Run pricing engine'}
+                </button>
+                <button className="btn-primary" disabled={!selected.length} onClick={() => setBulk(true)}>
+                  Approve Selected
+                </button>
+              </>
             )}
           </>
         }
       />
       <Card>
-        <DataTable columns={columns} rows={rows} pageSize={8} />
+        {error && <ErrorState message={error} onRetry={load} />}
+        {!error && !rows && <LoadingSkeleton rows={6} />}
+        {!error && rows && !rows.length && (
+          <EmptyState
+            title={`No ${status} recommendations`}
+            message={pending ? 'Press Run pricing engine after the analysis has been run.' : undefined}
+          />
+        )}
+        {!error && rows?.length > 0 && <DataTable columns={columns} rows={rows} pageSize={12} />}
       </Card>
+      {skipped.length > 0 && (
+        <Card title="No change recommended (last run)">
+          <ul className="divide-y divide-line text-sm">
+            {skipped.map((s) => (
+              <li key={s.product_id} className="flex flex-wrap gap-x-3 py-2">
+                <span className="font-medium">{s.name}</span>
+                <span className="text-slate-500">{s.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {rows?.length > 0 && (
+        <Card title="Original vs recommended price">
+          <ResponsiveContainer width="100%" height={340}>
+            <BarChart data={rows} margin={{ bottom: 70 }}>
+              <CartesianGrid stroke="#E1E3E5" vertical={false} />
+              <XAxis dataKey="name" interval={0} angle={-30} textAnchor="end" fontSize={11} />
+              <YAxis fontSize={12} tickFormatter={formatMoney} width={70} />
+              <Tooltip formatter={formatMoney} />
+              <Legend verticalAlign="top" />
+              <Bar name="Original" dataKey="original_price" fill="#94A3B8" radius={[3, 3, 0, 0]} />
+              <Bar name="Recommended" dataKey="recommended_price" fill="#4F46E5" radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      )}
+      <PriceHistory version={version} />
+
+      <Modal
+        open={Boolean(deciding)}
+        title={deciding?.action === 'approve' ? 'Approve price' : 'Reject recommendation'}
+        onClose={closeModal}
+        footer={
+          <>
+            <button className="btn-secondary" onClick={closeModal}>
+              Cancel
+            </button>
+            <button
+              className={deciding?.action === 'approve' ? 'btn-primary' : 'btn-danger'}
+              onClick={() => {
+                const { rec, action } = deciding;
+                closeModal();
+                apply([rec.id], action, note.trim());
+              }}
+            >
+              {deciding?.action === 'approve' ? 'Approve' : 'Reject'}
+            </button>
+          </>
+        }
+      >
+        {deciding && (
+          <>
+            <p className="mb-3 text-sm text-slate-600">
+              {deciding.rec.name}: {formatMoney(deciding.rec.original_price)} → {formatMoney(deciding.rec.recommended_price)}
+            </p>
+            <label className="block text-sm font-medium">
+              Note (optional)
+              <textarea className="input mt-1" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
+          </>
+        )}
+      </Modal>
+      <ConfirmDialog
+        open={bulk}
+        title="Approve selected prices"
+        message={`Change the live price of ${selected.length} product(s)?`}
+        confirmLabel="Approve"
+        onCancel={() => setBulk(false)}
+        onConfirm={() => {
+          setBulk(false);
+          apply(selected, 'approve');
+        }}
+      />
       <Drawer open={open} title="Price simulator" onClose={() => setOpen(false)}>
-        {simulating && <Simulator key={simulating.id} product={simulating} />}
+        {simulating && <PriceSimulator key={simulating.id} rec={simulating} />}
       </Drawer>
     </div>
   );

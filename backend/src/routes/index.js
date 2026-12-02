@@ -9,6 +9,7 @@ router.use(requireAuth);
 router.use('/products', require('./products'));
 router.use('/sales', require('./sales'));
 router.use('/analysis', require('./analysis'));
+router.use('/pricing', require('./pricing'));
 router.get('/inventory/status', require('../controllers/productController').inventoryStatus);
 
 module.exports = router;

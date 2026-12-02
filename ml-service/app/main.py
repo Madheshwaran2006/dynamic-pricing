@@ -6,8 +6,9 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from app import forecast
+from app.pricing import recommend
 from app.routes_forecast import router as forecast_router
-from app.schemas import SimulateRequest, SimulateResponse
+from app.schemas import PriceRequest, SimulateRequest, SimulateResponse
 from app.simulator import simulate
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -44,3 +45,9 @@ def simulate_sales(request: SimulateRequest) -> dict:
     sales, truth = simulate(products, request.start_date, request.end_date, request.seed)
     logger.info("Simulated %d rows for %d products", len(sales), len(products))
     return {"sales": sales, "products": truth}
+
+
+@app.post("/price")
+def price(request: PriceRequest) -> dict:
+    """Recommended price per product within the guardrails."""
+    return {"results": [recommend(p.model_dump()) for p in request.products]}
