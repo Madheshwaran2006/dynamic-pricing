@@ -1,18 +1,25 @@
+import { Line, LineChart, ResponsiveContainer } from 'recharts';
+import Badge from './Badge';
 import Card from './Card';
 
-export default function KpiCard({ label, value, hint, icon: Icon }) {
+export default function KpiCard({ label, value, pill, tone, icon: Icon, spark }) {
   return (
     <Card>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-slate-500">{label}</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
-          {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-        </div>
-        {Icon && (
-          <span className="rounded-lg bg-primary-50 p-2 text-primary-600">
-            <Icon size={20} />
-          </span>
+      <div className="flex items-center justify-between text-sm text-slate-500">
+        {label}
+        {Icon && <Icon size={18} />}
+      </div>
+      <p className="mt-2 text-2xl font-semibold text-slate-900">{value}</p>
+      <div className="mt-2 flex h-8 items-center justify-between gap-3">
+        {pill && <Badge tone={tone}>{pill}</Badge>}
+        {spark && (
+          <div className="h-8 w-24" aria-hidden="true">
+            <ResponsiveContainer>
+              <LineChart data={spark.map((v, i) => ({ i, v }))}>
+                <Line dataKey="v" stroke="#4F46E5" strokeWidth={1.5} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
         )}
       </div>
     </Card>

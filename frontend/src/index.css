@@ -3,7 +3,17 @@
 @tailwind utilities;
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-page font-sans text-slate-800 antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+.lucide {
+  stroke-width: 1.5;
+}
+
+input[type="range"],
+input[type="checkbox"] {
+  @apply cursor-pointer accent-indigo-600;
 }
 
 @layer components {
@@ -14,12 +24,12 @@ body {
     @apply btn bg-primary-600 text-white hover:bg-primary-700;
   }
   .btn-secondary {
-    @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+    @apply btn border border-line bg-white text-slate-700 hover:bg-slate-50;
   }
   .btn-danger {
     @apply btn bg-red-600 text-white hover:bg-red-700;
   }
   .input {
-    @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100;
+    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100;
   }
 }

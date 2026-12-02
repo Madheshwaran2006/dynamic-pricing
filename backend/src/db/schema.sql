@@ -97,3 +97,10 @@ CREATE TABLE IF NOT EXISTS price_history (
   source TEXT NOT NULL CHECK (source IN ('manual','recommendation')),
   changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- One row per training run: overall metrics and feature importance as JSON.
+CREATE TABLE IF NOT EXISTS model_info (
+  model_version TEXT PRIMARY KEY,
+  summary TEXT NOT NULL,
+  trained_at TEXT NOT NULL
+);

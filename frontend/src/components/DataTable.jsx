@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import EmptyState from './EmptyState';
 
-// columns: [{ key, label, render?(row), align?: 'right', sortable?: false }]
+// columns: [{ key, label, render?(row), align?: 'right', sortable?: false, searchKeys?: [] }]
 // Searches, sorts and paginates the rows it is given (client side).
 export default function DataTable({ columns, rows, rowKey = 'id', pageSize = 10, searchable = true }) {
   const [query, setQuery] = useState('');
@@ -13,7 +13,9 @@ export default function DataTable({ columns, rows, rowKey = 'id', pageSize = 10,
     const q = query.trim().toLowerCase();
     const filtered = q
       ? rows.filter((row) =>
-          columns.some((c) => String(row[c.key] ?? '').toLowerCase().includes(q)),
+          columns
+            .flatMap((c) => [c.key, ...(c.searchKeys || [])])
+            .some((key) => String(row[key] ?? '').toLowerCase().includes(q)),
         )
       : rows;
     if (!sort) return filtered;
@@ -48,7 +50,7 @@ export default function DataTable({ columns, rows, rowKey = 'id', pageSize = 10,
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-left text-slate-500">
+            <tr className="border-b border-line text-left text-slate-500">
               {columns.map((c) => (
                 <th key={c.key} className={`px-3 py-2 font-medium ${c.align === 'right' ? 'text-right' : ''}`}>
                   {c.sortable === false ? (
@@ -66,7 +68,7 @@ export default function DataTable({ columns, rows, rowKey = 'id', pageSize = 10,
           </thead>
           <tbody>
             {slice.map((row) => (
-              <tr key={row[rowKey]} className="border-b border-slate-100 hover:bg-slate-50">
+              <tr key={row[rowKey]} className="border-b border-slate-100 hover:bg-[#F9FAFB]">
                 {columns.map((c) => (
                   <td key={c.key} className={`px-3 py-2 ${c.align === 'right' ? 'text-right' : ''}`}>
                     {c.render ? c.render(row) : row[c.key]}
