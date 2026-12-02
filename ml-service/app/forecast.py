@@ -1,6 +1,7 @@
 """Train, persist and forecast."""
 
 import logging
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from app.features import build_panel, future_rows
 from app.models import baseline, lgbm_model
 
 logger = logging.getLogger(__name__)
-ARTIFACTS = Path(__file__).resolve().parents[1] / "artifacts"
+ARTIFACTS = Path(os.getenv("ARTIFACTS_DIR") or Path(__file__).resolve().parents[1] / "artifacts")
 MIN_DAYS = 3 * HOLDOUT_DAYS
 
 
@@ -35,7 +36,7 @@ def train(products: list[dict], sales: list[dict]) -> dict:
         feature_importance=lgbm_model.feature_importance(bundle),
     )
     bundle["evaluation"] = evaluation
-    ARTIFACTS.mkdir(exist_ok=True)
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, ARTIFACTS / f"model_{version}.joblib")
     logger.info("Saved model %s, WAPE %.2f", version, evaluation["overall"]["wape_model"])
     return evaluation

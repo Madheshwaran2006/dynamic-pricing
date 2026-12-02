@@ -18,8 +18,15 @@ const products = [
   ['GRO-003', 'Assam Tea 500g', 'Grocery', 'Tata Tea', 210, 289, 18],
 ];
 
+// Demo accounts for a local install only.
+const users = [
+  ['admin@pricing.local', 'Admin@123', 'Admin', 'admin'],
+  ['manager@pricing.local', 'Manager@123', 'Manager', 'manager'],
+  ['analyst@pricing.local', 'Analyst@123', 'Analyst', 'analyst'],
+];
+
 const insertUser = db.prepare(
-  `INSERT OR IGNORE INTO users (email, password_hash, name, role) VALUES (?, ?, ?, 'admin')`,
+  `INSERT OR IGNORE INTO users (email, password_hash, name, role) VALUES (?, ?, ?, ?)`,
 );
 const insertProduct = db.prepare(
   `INSERT OR IGNORE INTO products (sku, name, category, brand, cost_price, base_price, current_price)
@@ -28,7 +35,9 @@ const insertProduct = db.prepare(
 const insertStock = db.prepare('INSERT INTO inventory (product_id, stock_qty) VALUES (?, ?)');
 
 db.transaction(() => {
-  insertUser.run('admin@pricing.local', bcrypt.hashSync('Admin@123', 10), 'Admin');
+  for (const [email, password, name, role] of users) {
+    insertUser.run(email, bcrypt.hashSync(password, 10), name, role);
+  }
   for (const [sku, name, category, brand, cost, price, stock] of products) {
     const result = insertProduct.run(sku, name, category, brand, cost, price, price);
     if (result.changes) insertStock.run(result.lastInsertRowid, stock);

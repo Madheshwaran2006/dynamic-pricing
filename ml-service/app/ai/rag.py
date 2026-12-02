@@ -3,6 +3,7 @@
 The vector store is the ML service's own SQLite file; the backend database is never touched.
 """
 
+import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -11,9 +12,10 @@ import numpy as np
 
 from app.ai import ollama
 
-ROOT = Path(__file__).resolve().parents[3]
-KNOWLEDGE_DIR = ROOT / "docs" / "knowledge"
-DB_PATH = ROOT / "ml-service" / "artifacts" / "ai.db"
+# parents[2] is the ml-service folder; its parent is the repository.
+ROOT = Path(__file__).resolve().parents[2].parent
+KNOWLEDGE_DIR = Path(os.getenv("KNOWLEDGE_DIR") or ROOT / "docs" / "knowledge")
+DB_PATH = Path(os.getenv("ARTIFACTS_DIR") or ROOT / "ml-service" / "artifacts") / "ai.db"
 CHUNK_CHARS = 500
 
 
@@ -38,7 +40,7 @@ def chunk(text: str, size: int = CHUNK_CHARS) -> list[str]:
 
 
 def _connect() -> sqlite3.Connection:
-    DB_PATH.parent.mkdir(exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH)
     db.execute(
         "CREATE TABLE IF NOT EXISTS ai_chunks "
