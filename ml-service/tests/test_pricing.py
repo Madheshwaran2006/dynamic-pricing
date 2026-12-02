@@ -55,3 +55,14 @@ def test_no_recommendation_cases() -> None:
     assert recommend({**BASE, "stock_qty": 0})["recommended_price"] is None
     assert recommend({**BASE, "demand_30": 0.0})["recommended_price"] is None
     assert "Review manually" in recommend({**BASE, "cost_price": 3000.0})["reason"]
+
+
+def test_declining_product_is_never_raised() -> None:
+    low_stock = {**BASE, "stock_qty": 20, "trend_label": "Declining"}
+    assert recommend(low_stock)["recommended_price"] is None
+    assert "declining" in recommend(low_stock)["reason"]
+    cut = recommend({**low_stock, "stock_qty": 500, "elasticity": -3.0})
+    assert cut["recommended_price"] < BASE["current_price"]
+    # A price below the margin floor must still be lifted to it.
+    forced = recommend({**low_stock, "cost_price": 1900.0})
+    assert 2185 <= forced["recommended_price"] <= 2199
