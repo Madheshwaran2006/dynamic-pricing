@@ -58,7 +58,7 @@ export default function AskAi() {
       <Drawer open={open} title="AI Pricing Assistant" onClose={close}>
         {offline && (
           <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-            AI assistant offline. {status.reason} The rest of the app works as usual.
+            AI assistant offline. {status.reason && `${status.reason}. `}The rest of the app works as usual.
           </p>
         )}
         <div className="space-y-3 pb-3">
