@@ -124,7 +124,7 @@ def recommend(item: dict) -> dict:
     """Best price for one product, or the reason why none is recommended.
 
     item: id, cost_price, current_price, min_margin_pct, stock_qty, demand_30, elasticity,
-    growth_pct.
+    growth_pct, trend_label.
     """
     current, cost, stock = item["current_price"], item["cost_price"], item["stock_qty"]
     demand, elasticity = item["demand_30"], item["elasticity"]
@@ -152,12 +152,21 @@ def recommend(item: dict) -> dict:
     options = candidates
     if status == "Overstock":
         options = [p for p in candidates if p <= current] or candidates
+    declining = item.get("trend_label") == "Declining"
+    if declining:
+        # Never raise a falling product. Only the margin floor can force a higher price.
+        options = [p for p in candidates if p <= current] or candidates[:1]
     index = 2 if status == "Overstock" else 1  # revenue when clearing stock, otherwise profit
     best = max(options, key=lambda p: (round(outcome(p)[index], 2), -abs(p - current)))
 
     # Keep the current price when it is allowed and no candidate does better.
     current_allowed = current >= margin_floor(cost, item["min_margin_pct"])
     if current_allowed and (best == current or outcome(best)[index] <= outcome(current)[index]):
+        if declining:
+            return skip(
+                "Demand is declining, so the price is not raised, and a cut would not "
+                "improve the result. Consider a promotion."
+            )
         return skip("The current price is already the best option.")
 
     units_now, profit_now, _ = outcome(current)

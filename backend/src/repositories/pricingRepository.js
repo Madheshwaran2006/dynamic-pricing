@@ -6,6 +6,7 @@ const inputs = () =>
     .prepare(
       `SELECT p.id, p.name, p.cost_price, p.current_price, p.min_margin_pct,
               COALESCE(i.stock_qty, 0) AS stock_qty, m.elasticity, m.growth_pct,
+              m.trend_label,
               (SELECT SUM(f.predicted_units) FROM forecasts f WHERE f.product_id = p.id)
                 AS demand_30,
               EXISTS (SELECT 1 FROM price_history h

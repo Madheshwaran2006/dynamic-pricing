@@ -79,6 +79,7 @@ class PriceItem(BaseModel):
     demand_30: float = Field(ge=0)
     elasticity: float = Field(ge=-3.0, le=-0.2)
     growth_pct: float | None = None
+    trend_label: str | None = None
 
 
 class PriceRequest(BaseModel):
