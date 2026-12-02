@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Play, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Check, Play, SlidersHorizontal, HelpCircle, X } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -183,7 +183,7 @@ export default function Pricing() {
             className="mt-1 flex items-center gap-1 font-medium text-primary-600 hover:underline"
             onClick={() => explain(r)}
           >
-            <Sparkles size={13} /> Explain
+            <HelpCircle size={13} /> Explain
           </button>
         </p>
       ),
@@ -309,7 +309,7 @@ export default function Pricing() {
               <Bar
                 name="Recommended"
                 dataKey="recommended_price"
-                fill="#4F46E5"
+                fill="#33418F"
                 radius={[3, 3, 0, 0]}
               />
             </BarChart>

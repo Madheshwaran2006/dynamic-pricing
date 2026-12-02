@@ -202,7 +202,7 @@ export default function Sales() {
                 />
                 <YAxis fontSize={12} />
                 <Tooltip labelFormatter={formatDate} />
-                <Line name="Units" dataKey="units" stroke="#4F46E5" strokeWidth={1.5} dot={false} />
+                <Line name="Units" dataKey="units" stroke="#33418F" strokeWidth={1.5} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           ) : (

@@ -9,7 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 
-export const CATEGORY_COLORS = ['#4F46E5', '#0D9488', '#F59E0B', '#64748B', '#DB2777', '#0284C7'];
+export const CATEGORY_COLORS = ['#33418F', '#0D9488', '#F59E0B', '#64748B', '#DB2777', '#0284C7'];
 
 // rows: [{ month: 'YYYY-MM', <category>: units }]
 export default function CategoryBars({ rows }) {

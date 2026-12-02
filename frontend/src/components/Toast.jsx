@@ -17,7 +17,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 space-y-2" aria-live="polite">
+      <div className="fixed right-4 top-16 z-50 space-y-2" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id}

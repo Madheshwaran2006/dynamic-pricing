@@ -46,7 +46,7 @@ export default function DemandChart({ data, height = 300 }) {
           isAnimationActive={false}
           name="Historical"
           dataKey="actual"
-          stroke="#4F46E5"
+          stroke="#33418F"
           strokeWidth={2}
           dot={false}
         />

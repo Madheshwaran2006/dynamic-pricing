@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Send, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { MessageSquare, Send, X } from 'lucide-react';
 import { askAi, fetchAiStatus } from '../api/ai';
 import { errorMessage } from '../api/client';
 import AiAnswer from './AiAnswer';
-import Drawer from './Drawer';
 
 const SUGGESTIONS = [
   'Which products are declining and what does our policy recommend?',
@@ -11,6 +10,7 @@ const SUGGESTIONS = [
   'Why is the Smart Watch price going up?',
 ];
 
+// Floating assistant in the bottom-right corner. It stays mounted, so the chat is kept.
 export default function AskAi() {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState(null);
@@ -18,13 +18,17 @@ export default function AskAi() {
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
-  const close = useCallback(() => setOpen(false), []);
+  const input = useRef(null);
 
   useEffect(() => {
-    if (open)
-      fetchAiStatus()
-        .then(setStatus)
-        .catch(() => setStatus({ online: false }));
+    if (!open) return undefined;
+    fetchAiStatus()
+      .then(setStatus)
+      .catch(() => setStatus({ online: false }));
+    input.current?.focus();
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
   useEffect(() => {
@@ -58,17 +62,35 @@ export default function AskAi() {
 
   return (
     <>
-      <button className="btn-secondary" onClick={() => setOpen(true)}>
-        <Sparkles size={16} /> Ask AI
-      </button>
-      <Drawer open={open} title="AI Pricing Assistant" onClose={close}>
-        {offline && (
-          <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-            AI assistant offline. {status.reason && `${status.reason}. `}The rest of the app works
-            as usual.
-          </p>
-        )}
-        <div className="space-y-3 pb-3">
+      <section
+        role="dialog"
+        aria-label="AI Pricing Assistant"
+        className={`fixed bottom-24 right-6 z-40 flex h-[34rem] max-h-[calc(100vh-8rem)] w-96 max-w-[calc(100vw-3rem)] origin-bottom-right flex-col overflow-hidden rounded-lg border border-line bg-white shadow-xl transition-all duration-200 ${
+          open ? 'visible scale-100 opacity-100' : 'invisible scale-95 opacity-0'
+        }`}
+      >
+        <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+          <div className="flex-1">
+            <h2 className="text-sm font-semibold text-slate-900">Pricing assistant</h2>
+            <p className="text-xs text-slate-500">
+              {status ? (offline ? 'Offline' : 'Online') : 'Checking…'}
+            </p>
+          </div>
+          <button
+            onClick={() => setOpen(false)}
+            aria-label="Close assistant"
+            className="text-slate-400 hover:text-slate-700"
+          >
+            <X size={18} />
+          </button>
+        </header>
+        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          {offline && (
+            <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+              AI assistant offline. {status.reason && `${status.reason}. `}The rest of the app works
+              as usual.
+            </p>
+          )}
           {!messages.length &&
             SUGGESTIONS.map((s) => (
               <button
@@ -85,8 +107,8 @@ export default function AskAi() {
               key={i}
               className={
                 m.role === 'user'
-                  ? 'ml-8 rounded-lg bg-primary-50 p-3 text-sm'
-                  : 'rounded-lg border border-line p-3'
+                  ? 'ml-8 rounded-lg bg-slate-100 p-3 text-sm'
+                  : 'mr-4 rounded-lg border border-line p-3'
               }
             >
               {m.result ? (
@@ -104,13 +126,14 @@ export default function AskAi() {
           <div ref={end} />
         </div>
         <form
-          className="sticky bottom-0 flex gap-2 bg-white py-2"
+          className="flex gap-2 border-t border-line p-3"
           onSubmit={(e) => {
             e.preventDefault();
             ask(question);
           }}
         >
           <input
+            ref={input}
             className="input"
             aria-label="Question"
             placeholder="Ask about demand, stock or prices"
@@ -126,7 +149,17 @@ export default function AskAi() {
             <Send size={16} />
           </button>
         </form>
-      </Drawer>
+      </section>
+      <button
+        onClick={() => setOpen(!open)}
+        aria-label={open ? 'Hide AI assistant' : 'Ask AI'}
+        aria-expanded={open}
+        className={`fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary-600 text-white shadow-lg transition-colors hover:bg-primary-700 ${
+          open ? '' : 'motion-safe:animate-float'
+        }`}
+      >
+        {open ? <X size={24} /> : <MessageSquare size={22} />}
+      </button>
     </>
   );
 }
