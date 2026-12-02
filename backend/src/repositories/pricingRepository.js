@@ -77,15 +77,16 @@ const approve = db.transaction((rec, note) => {
 
 const reject = (id, note) =>
   db
-    .prepare(
-      "UPDATE price_recommendations SET status = 'rejected', manager_note = ? WHERE id = ?",
-    )
+    .prepare("UPDATE price_recommendations SET status = 'rejected', manager_note = ? WHERE id = ?")
     .run(note, id);
 
-const history = (productId) =>
-  db
-    .prepare('SELECT * FROM price_history WHERE product_id = ? ORDER BY id DESC LIMIT 100')
-    .all(productId);
+const history = (productId, { page, limit }) => ({
+  rows: db
+    .prepare('SELECT * FROM price_history WHERE product_id = ? ORDER BY id DESC LIMIT ? OFFSET ?')
+    .all(productId, limit, (page - 1) * limit),
+  total: db.prepare('SELECT COUNT(*) AS n FROM price_history WHERE product_id = ?').get(productId)
+    .n,
+});
 
 // Everything the assistant needs to explain one recommendation, already rounded.
 const facts = (productId, id) =>

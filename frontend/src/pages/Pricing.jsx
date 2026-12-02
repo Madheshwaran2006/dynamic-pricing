@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Play, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { explainRecommendation } from '../api/ai';
 import { errorMessage } from '../api/client';
 import AiAnswer from '../components/AiAnswer';
@@ -110,7 +119,8 @@ export default function Pricing() {
     setNote('');
     setDeciding({ rec, action });
   };
-  const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const toggle = (id) =>
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const pending = status === 'pending';
 
   const columns = [
@@ -132,7 +142,9 @@ export default function Pricing() {
       key: 'original_price',
       label: 'Original',
       align: 'right',
-      render: (r) => <span className="text-slate-400 line-through">{formatMoney(r.original_price)}</span>,
+      render: (r) => (
+        <span className="text-slate-400 line-through">{formatMoney(r.original_price)}</span>
+      ),
     },
     {
       key: 'recommended_price',
@@ -144,7 +156,9 @@ export default function Pricing() {
       key: 'change_pct',
       label: 'Change',
       align: 'right',
-      render: (r) => <Badge tone={r.change_pct > 0 ? 'green' : 'red'}>{formatPercent(r.change_pct)}</Badge>,
+      render: (r) => (
+        <Badge tone={r.change_pct > 0 ? 'green' : 'red'}>{formatPercent(r.change_pct)}</Badge>
+      ),
     },
     {
       key: 'expected_profit_recommended',
@@ -182,7 +196,12 @@ export default function Pricing() {
         label: '',
         sortable: false,
         render: (r) => (
-          <input type="checkbox" aria-label={`Select ${r.name}`} checked={selected.includes(r.id)} onChange={() => toggle(r.id)} />
+          <input
+            type="checkbox"
+            aria-label={`Select ${r.name}`}
+            checked={selected.includes(r.id)}
+            onChange={() => toggle(r.id)}
+          />
         ),
       });
     }
@@ -194,10 +213,20 @@ export default function Pricing() {
         <div className="flex gap-2">
           {canDecide && (
             <>
-              <button className="btn-primary !px-2" aria-label={`Approve ${r.name}`} title="Approve" onClick={() => ask(r, 'approve')}>
+              <button
+                className="btn-primary !px-2"
+                aria-label={`Approve ${r.name}`}
+                title="Approve"
+                onClick={() => ask(r, 'approve')}
+              >
                 <Check size={16} />
               </button>
-              <button className="btn-secondary !px-2" aria-label={`Reject ${r.name}`} title="Reject" onClick={() => ask(r, 'reject')}>
+              <button
+                className="btn-secondary !px-2"
+                aria-label={`Reject ${r.name}`}
+                title="Reject"
+                onClick={() => ask(r, 'reject')}
+              >
                 <X size={16} />
               </button>
             </>
@@ -230,7 +259,11 @@ export default function Pricing() {
                 <button className="btn-secondary" disabled={running} onClick={run}>
                   <Play size={16} /> {running ? 'Running…' : 'Run pricing engine'}
                 </button>
-                <button className="btn-primary" disabled={!selected.length} onClick={() => setBulk(true)}>
+                <button
+                  className="btn-primary"
+                  disabled={!selected.length}
+                  onClick={() => setBulk(true)}
+                >
                   Approve Selected
                 </button>
               </>
@@ -244,7 +277,9 @@ export default function Pricing() {
         {!error && rows && !rows.length && (
           <EmptyState
             title={`No ${status} recommendations`}
-            message={pending ? 'Press Run pricing engine after the analysis has been run.' : undefined}
+            message={
+              pending ? 'Press Run pricing engine after the analysis has been run.' : undefined
+            }
           />
         )}
         {!error && rows?.length > 0 && <DataTable columns={columns} rows={rows} pageSize={12} />}
@@ -271,7 +306,12 @@ export default function Pricing() {
               <Tooltip formatter={formatMoney} />
               <Legend verticalAlign="top" />
               <Bar name="Original" dataKey="original_price" fill="#94A3B8" radius={[3, 3, 0, 0]} />
-              <Bar name="Recommended" dataKey="recommended_price" fill="#4F46E5" radius={[3, 3, 0, 0]} />
+              <Bar
+                name="Recommended"
+                dataKey="recommended_price"
+                fill="#4F46E5"
+                radius={[3, 3, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </Card>
@@ -303,16 +343,27 @@ export default function Pricing() {
         {deciding && (
           <>
             <p className="mb-3 text-sm text-slate-600">
-              {deciding.rec.name}: {formatMoney(deciding.rec.original_price)} → {formatMoney(deciding.rec.recommended_price)}
+              {deciding.rec.name}: {formatMoney(deciding.rec.original_price)} →{' '}
+              {formatMoney(deciding.rec.recommended_price)}
             </p>
             <label className="block text-sm font-medium">
               Note (optional)
-              <textarea className="input mt-1" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+              <textarea
+                className="input mt-1"
+                rows={3}
+                maxLength={500}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
             </label>
           </>
         )}
       </Modal>
-      <Modal open={Boolean(explaining)} title={`Explanation: ${explaining?.rec.name}`} onClose={closeExplain}>
+      <Modal
+        open={Boolean(explaining)}
+        title={`Explanation: ${explaining?.rec.name}`}
+        onClose={closeExplain}
+      >
         {explaining?.result && <AiAnswer result={explaining.result} />}
         {explaining?.error && <p className="text-sm text-down-fg">{explaining.error}</p>}
         {explaining && !explaining.result && !explaining.error && (

@@ -65,4 +65,9 @@ function reject(id, note) {
   return repo.find(id);
 }
 
-module.exports = { run, list, approve, reject, history: repo.history };
+function history(productId, query) {
+  const { rows, total } = repo.history(productId, query);
+  return { data: rows, meta: { page: query.page, limit: query.limit, total } };
+}
+
+module.exports = { run, list, approve, reject, history };

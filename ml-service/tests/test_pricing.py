@@ -3,8 +3,14 @@ import numpy as np
 from app.pricing import candidate_prices, end_in_nine, recommend
 
 BASE = {
-    "id": 1, "cost_price": 1200.0, "current_price": 1999.0, "min_margin_pct": 15.0,
-    "stock_qty": 200, "demand_30": 150.0, "elasticity": -1.5, "growth_pct": 0.0,
+    "id": 1,
+    "cost_price": 1200.0,
+    "current_price": 1999.0,
+    "min_margin_pct": 15.0,
+    "stock_qty": 200,
+    "demand_30": 150.0,
+    "elasticity": -1.5,
+    "growth_pct": 0.0,
 }
 
 

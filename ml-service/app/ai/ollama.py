@@ -31,7 +31,9 @@ def status() -> dict:
         names = {m["name"] for m in response.json()["models"]}
     except httpx.HTTPError:
         return {"online": False, "reason": "Ollama is not running"}
-    missing = [m for m in (CHAT_MODEL, EMBED_MODEL) if m not in names and f"{m}:latest" not in names]
+    missing = [
+        m for m in (CHAT_MODEL, EMBED_MODEL) if m not in names and f"{m}:latest" not in names
+    ]
     if missing:
         return {"online": False, "reason": f"Missing model(s): {', '.join(missing)}"}
     return {"online": True, "reason": None, "chat_model": CHAT_MODEL}

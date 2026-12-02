@@ -22,14 +22,23 @@ def _tool(name: str, description: str, params: dict | None = None) -> dict:
 
 
 TOOLS = [
-    _tool("get_product_metrics", "Price, stock, demand trend and elasticity of one product",
-          {"name": "Product name or SKU"}),
+    _tool(
+        "get_product_metrics",
+        "Price, stock, demand trend and elasticity of one product",
+        {"name": "Product name or SKU"},
+    ),
     _tool("get_declining_products", "All products whose demand is declining"),
     _tool("get_low_stock_products", "All products that are low or out of stock"),
-    _tool("get_recommendation", "Latest price recommendation for one product",
-          {"name": "Product name or SKU"}),
-    _tool("get_sales_summary", "Total units and revenue between two dates",
-          {"from": "Start date YYYY-MM-DD", "to": "End date YYYY-MM-DD"}),
+    _tool(
+        "get_recommendation",
+        "Latest price recommendation for one product",
+        {"name": "Product name or SKU"},
+    ),
+    _tool(
+        "get_sales_summary",
+        "Total units and revenue between two dates",
+        {"from": "Start date YYYY-MM-DD", "to": "End date YYYY-MM-DD"},
+    ),
 ]
 
 
@@ -52,9 +61,7 @@ class Backend:
             if wanted and (wanted in product["name"].lower() or wanted == product["sku"].lower()):
                 return product
         words = [w.rstrip("s") for w in wanted.split() if len(w) > 3]
-        return next(
-            (p for p in products if any(w in p["name"].lower() for w in words)), None
-        )
+        return next((p for p in products if any(w in p["name"].lower() for w in words)), None)
 
     def get_product_metrics(self, name: str) -> dict:
         product = self.find_product(name)
@@ -109,8 +116,14 @@ class Backend:
         if not row:
             return {"name": product["name"], "recommendation": "none at present"}
         keys = (
-            "name", "status", "original_price", "recommended_price", "change_pct",
-            "expected_profit_original", "expected_profit_recommended", "reason",
+            "name",
+            "status",
+            "original_price",
+            "recommended_price",
+            "change_pct",
+            "expected_profit_original",
+            "expected_profit_recommended",
+            "reason",
         )
         money = {
             "original_price",

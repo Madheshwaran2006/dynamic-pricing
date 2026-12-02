@@ -1,6 +1,10 @@
 export default function Segmented({ options, value, onChange, label }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap rounded-lg border border-line bg-white p-0.5">
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex flex-wrap rounded-lg border border-line bg-white p-0.5"
+    >
       {options.map((option) => (
         <button
           key={option}

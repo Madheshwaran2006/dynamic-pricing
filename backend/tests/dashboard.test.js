@@ -46,6 +46,8 @@ test('top products, category and trend', async () => {
 test('CSV filters by date, totals and neutralises formulas', async () => {
   const res = await get('/reports/sales?from=2026-11-01&format=csv');
   expect(res.headers['content-disposition']).toContain('sales_report.csv');
+  expect(res.text.charCodeAt(0)).toBe(0xfeff);
+  expect(res.text.slice(1, 4)).toBe('SKU');
   expect(res.text).toContain("'=HYPERLINK(1)");
   expect(res.text).toContain('Total,,10,20000,8000');
 });

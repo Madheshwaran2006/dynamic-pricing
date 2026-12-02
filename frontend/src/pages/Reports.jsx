@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, Sparkles } from 'lucide-react';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { fetchReportSummary } from '../api/ai';
 import { fetchDeclining, fetchEvaluation } from '../api/analysis';
 import AiAnswer from '../components/AiAnswer';
@@ -22,7 +31,11 @@ const FORMATS = { csv: 'CSV', xlsx: 'Excel (XLSX)', pdf: 'PDF' };
 
 const columns = [
   { key: 'name', label: 'Product', searchKeys: ['sku'] },
-  { key: 'growth_pct', label: 'Velocity', render: (r) => <Badge tone="red">{formatPercent(r.growth_pct)}</Badge> },
+  {
+    key: 'growth_pct',
+    label: 'Velocity',
+    render: (r) => <Badge tone="red">{formatPercent(r.growth_pct)}</Badge>,
+  },
   { key: 'stock_qty', label: 'Current stock', align: 'right' },
   { key: 'suggested_action', label: 'Suggested action' },
   {
@@ -68,7 +81,11 @@ export default function Reports() {
   useEffect(() => {
     Promise.all([fetchCategory(30), fetchEvaluation(), fetchProducts(), fetchDeclining()])
       .then(([category, evaluation, products, declining]) =>
-        setAnalytics({ monthly: category.monthly, declining, curves: elasticityCurves(evaluation, products) }),
+        setAnalytics({
+          monthly: category.monthly,
+          declining,
+          curves: elasticityCurves(evaluation, products),
+        }),
       )
       .catch((err) => toast(errorMessage(err), 'error'));
   }, [toast]);
@@ -132,11 +149,23 @@ export default function Reports() {
           </label>
           <label>
             From
-            <input className="input mt-1" type="date" disabled={snapshot} value={form.from} onChange={set('from')} />
+            <input
+              className="input mt-1"
+              type="date"
+              disabled={snapshot}
+              value={form.from}
+              onChange={set('from')}
+            />
           </label>
           <label>
             To
-            <input className="input mt-1" type="date" disabled={snapshot} value={form.to} onChange={set('to')} />
+            <input
+              className="input mt-1"
+              type="date"
+              disabled={snapshot}
+              value={form.to}
+              onChange={set('to')}
+            />
           </label>
           <label>
             Format
@@ -158,7 +187,12 @@ export default function Reports() {
             />
             Include AI summary in Excel and PDF
           </label>
-          <button type="button" className="btn-secondary" disabled={invalid || summary?.loading} onClick={summarise}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={invalid || summary?.loading}
+            onClick={summarise}
+          >
             <Sparkles size={16} /> Preview AI summary
           </button>
         </div>
@@ -172,10 +206,17 @@ export default function Reports() {
       </Card>
       {summary && (
         <Card title={`Executive summary: ${summary.label} report`}>
-          {summary.loading && <p className="animate-pulse text-sm text-slate-500">Writing… this can take a minute.</p>}
+          {summary.loading && (
+            <p className="animate-pulse text-sm text-slate-500">Writing… this can take a minute.</p>
+          )}
           {summary.error && <p className="text-sm text-down-fg">{summary.error}</p>}
           {summary.result && (
-            <AiAnswer result={{ answer: summary.result.summary, unverified_numbers: summary.result.unverified_numbers }} />
+            <AiAnswer
+              result={{
+                answer: summary.result.summary,
+                unverified_numbers: summary.result.unverified_numbers,
+              }}
+            />
           )}
         </Card>
       )}
@@ -183,7 +224,11 @@ export default function Reports() {
         <>
           <div className="grid gap-6 xl:grid-cols-2">
             <Card title="Category demand trends (units per month, latest may be partial)">
-              {analytics.monthly.length ? <CategoryBars rows={analytics.monthly} /> : <EmptyState title="No sales data yet" />}
+              {analytics.monthly.length ? (
+                <CategoryBars rows={analytics.monthly} />
+              ) : (
+                <EmptyState title="No sales data yet" />
+              )}
             </Card>
             <Card title="Price elasticity overview (demand index by price change)">
               {analytics.curves.names.length ? (
@@ -195,7 +240,14 @@ export default function Reports() {
                     <Tooltip labelFormatter={(v) => `Price change ${formatPercent(v)}`} />
                     <Legend />
                     {analytics.curves.names.map((name, i) => (
-                      <Line key={name} dataKey={name} type="monotone" stroke={CATEGORY_COLORS[i]} strokeWidth={2} dot={false} />
+                      <Line
+                        key={name}
+                        dataKey={name}
+                        type="monotone"
+                        stroke={CATEGORY_COLORS[i]}
+                        strokeWidth={2}
+                        dot={false}
+                      />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>
@@ -206,7 +258,12 @@ export default function Reports() {
           </div>
           <Card title="Products with declining demand">
             {analytics.declining.length ? (
-              <DataTable columns={columns} rows={analytics.declining} rowKey="product_id" searchable={false} />
+              <DataTable
+                columns={columns}
+                rows={analytics.declining}
+                rowKey="product_id"
+                searchable={false}
+              />
             ) : (
               <EmptyState title="No declining products" />
             )}

@@ -69,7 +69,11 @@ def analyze_product(history: pd.DataFrame, category: str) -> dict:
                 "ma28": round(float(b), 2),
             }
             for d, u, a, b in zip(
-                series.index, series, series.rolling(7, 1).mean(), series.rolling(28, 1).mean()
+                series.index,
+                series,
+                series.rolling(7, 1).mean(),
+                series.rolling(28, 1).mean(),
+                strict=False,
             )
         ],
         "weekly": totals(series, "W"),

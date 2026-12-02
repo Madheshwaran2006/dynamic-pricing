@@ -56,7 +56,7 @@ def _embedded(documents: list[dict]) -> list[tuple]:
     vectors = ollama.embed([f"search_document: {text}" for _, text in rows])
     return [
         (source, text, np.asarray(vector, dtype=np.float32).tobytes())
-        for (source, text), vector in zip(rows, vectors)
+        for (source, text), vector in zip(rows, vectors, strict=False)
     ]
 
 
@@ -64,7 +64,9 @@ def add(documents: list[dict]) -> int:
     """Add or replace documents by source name."""
     rows = _embedded(documents)
     with closing(_connect()) as db, db:
-        db.executemany("DELETE FROM ai_chunks WHERE source = ?", [(d["source"],) for d in documents])
+        db.executemany(
+            "DELETE FROM ai_chunks WHERE source = ?", [(d["source"],) for d in documents]
+        )
         db.executemany("INSERT INTO ai_chunks (source, text, embedding) VALUES (?, ?, ?)", rows)
     return len(rows)
 

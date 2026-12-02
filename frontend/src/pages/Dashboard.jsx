@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, IndianRupee, Package, Percent, ShoppingCart, Tag } from 'lucide-react';
 import { errorMessage } from '../api/client';
-import { downloadReport, fetchCategory, fetchDemandTrend, fetchSummary, fetchTopProducts } from '../api/dashboard';
+import {
+  downloadReport,
+  fetchCategory,
+  fetchDemandTrend,
+  fetchSummary,
+  fetchTopProducts,
+} from '../api/dashboard';
 import Badge from '../components/Badge';
 import Card from '../components/Card';
 import CategoryBars from '../components/CategoryBars';
@@ -26,7 +32,9 @@ const topColumns = [
 ];
 
 const changePill = (value) =>
-  value == null ? {} : { pill: `${formatPercent(value)} vs previous`, tone: value >= 0 ? 'green' : 'red' };
+  value == null
+    ? {}
+    : { pill: `${formatPercent(value)} vs previous`, tone: value >= 0 ? 'green' : 'red' };
 
 export default function Dashboard() {
   const [range, setRange] = useState('30D');
@@ -81,7 +89,12 @@ export default function Dashboard() {
         subtitle={`${formatDate(summary.from)} to ${formatDate(summary.to)}`}
         actions={
           <>
-            <Segmented label="Date range" options={['7D', '30D', '90D']} value={range} onChange={setRange} />
+            <Segmented
+              label="Date range"
+              options={['7D', '30D', '90D']}
+              value={range}
+              onChange={setRange}
+            />
             <button className="btn-primary" onClick={exportReport}>
               <Download size={16} /> Export Report
             </button>
@@ -89,16 +102,47 @@ export default function Dashboard() {
         }
       />
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-5">
-        <KpiCard label="Revenue" value={formatMoney(summary.revenue)} icon={IndianRupee} {...changePill(summary.revenue_change_pct)} />
-        <KpiCard label="Units sold" value={summary.units.toLocaleString('en-IN')} icon={ShoppingCart} {...changePill(summary.units_change_pct)} />
-        <KpiCard label="Avg. margin" value={summary.avg_margin_pct == null ? '—' : `${summary.avg_margin_pct}%`} icon={Percent} />
-        <KpiCard label="Pending prices" value={summary.pending_recommendations} icon={Tag} pill={summary.pending_recommendations ? 'Awaiting review' : undefined} tone="amber" />
-        <KpiCard label="Low stock" value={summary.low_stock_count} icon={Package} pill={summary.low_stock_count ? 'Reorder soon' : undefined} tone="amber" />
+        <KpiCard
+          label="Revenue"
+          value={formatMoney(summary.revenue)}
+          icon={IndianRupee}
+          {...changePill(summary.revenue_change_pct)}
+        />
+        <KpiCard
+          label="Units sold"
+          value={summary.units.toLocaleString('en-IN')}
+          icon={ShoppingCart}
+          {...changePill(summary.units_change_pct)}
+        />
+        <KpiCard
+          label="Avg. margin"
+          value={summary.avg_margin_pct == null ? '—' : `${summary.avg_margin_pct}%`}
+          icon={Percent}
+        />
+        <KpiCard
+          label="Pending prices"
+          value={summary.pending_recommendations}
+          icon={Tag}
+          pill={summary.pending_recommendations ? 'Awaiting review' : undefined}
+          tone="amber"
+        />
+        <KpiCard
+          label="Low stock"
+          value={summary.low_stock_count}
+          icon={Package}
+          pill={summary.low_stock_count ? 'Reorder soon' : undefined}
+          tone="amber"
+        />
       </div>
       <Card
         title="Demand Forecast vs. Historical Sales"
         actions={
-          <select className="input !w-auto" aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <select
+            className="input !w-auto"
+            aria-label="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             <option value="">All categories</option>
             {categories.totals.map((c) => (
               <option key={c.category}>{c.category}</option>
@@ -134,7 +178,8 @@ export default function Dashboard() {
                   <span className="flex-1 font-medium">{p.name}</span>
                   <span className="text-slate-500">
                     {p.stock_qty} units
-                    {p.days_of_stock != null && ` · ${Math.round(p.days_of_stock)} day${Math.round(p.days_of_stock) === 1 ? '' : 's'}`}
+                    {p.days_of_stock != null &&
+                      ` · ${Math.round(p.days_of_stock)} day${Math.round(p.days_of_stock) === 1 ? '' : 's'}`}
                   </span>
                   <Badge>{p.stock_status}</Badge>
                 </li>
@@ -153,7 +198,10 @@ export default function Dashboard() {
                   <span className="font-medium">{formatMoney(c.revenue)}</span>
                 </div>
                 <div className="h-2 rounded-full bg-line">
-                  <div className="h-full rounded-full bg-primary-600" style={{ width: `${(c.revenue / categories.totals[0].revenue) * 100}%` }} />
+                  <div
+                    className="h-full rounded-full bg-primary-600"
+                    style={{ width: `${(c.revenue / categories.totals[0].revenue) * 100}%` }}
+                  />
                 </div>
               </li>
             ))}

@@ -11,8 +11,8 @@ body {
   stroke-width: 1.5;
 }
 
-input[type="range"],
-input[type="checkbox"] {
+input[type='range'],
+input[type='checkbox'] {
   @apply cursor-pointer accent-indigo-600;
 }
 

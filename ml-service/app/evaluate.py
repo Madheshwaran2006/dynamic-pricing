@@ -50,7 +50,9 @@ def evaluate(panel: pd.DataFrame, product_ids: list, categories: list) -> dict:
     end = panel["date"].max()
     test_cutoff = end - pd.Timedelta(days=HOLDOUT_DAYS)
     validation = backtest(
-        panel[panel["date"] <= test_cutoff], product_ids, categories,
+        panel[panel["date"] <= test_cutoff],
+        product_ids,
+        categories,
         test_cutoff - pd.Timedelta(days=HOLDOUT_DAYS),
     )
     test = backtest(panel, product_ids, categories, test_cutoff)
@@ -70,11 +72,15 @@ def evaluate(panel: pd.DataFrame, product_ids: list, categories: list) -> dict:
                 "product_id": int(product_id),
                 **metrics(rows),
                 "model_used": used,
-                "wape_used": round(wape(rows["units_sold"].to_numpy(float), rows[column].to_numpy()), 2),
+                "wape_used": round(
+                    wape(rows["units_sold"].to_numpy(float), rows[column].to_numpy()), 2
+                ),
             }
         )
     used_prediction = np.where(
-        test["product_id"].map(chosen).fillna("baseline") == "lightgbm", test["p50"], test["baseline"]
+        test["product_id"].map(chosen).fillna("baseline") == "lightgbm",
+        test["p50"],
+        test["baseline"],
     )
     overall = metrics(test)
     overall["wape_used"] = round(wape(test["units_sold"].to_numpy(float), used_prediction), 2)

@@ -63,7 +63,7 @@ Python, FastAPI, pandas, scikit-learn, LightGBM · Ollama.
 
 ## Setup
 
-Needs Node 20+, Python 3.10+ and, for the assistant, [Ollama](https://ollama.com).
+Needs Node 22+, Python 3.11+ and, for the assistant, [Ollama](https://ollama.com).
 Commands are for Windows PowerShell, run from the repository root, one terminal per service.
 
 ```powershell
@@ -121,7 +121,7 @@ Never use these passwords outside a local demo.
 ```bash
 cp .env.docker.example .env     # set JWT_SECRET
 docker compose up --build
-docker compose exec backend npm run seed
+docker compose exec backend node src/db/seed.js
 ```
 
 Ollama runs on the host. The Docker setup has **not been tested** yet.
