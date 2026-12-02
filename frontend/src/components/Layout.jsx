@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3,
   FileText,
@@ -24,6 +24,8 @@ const links = [
 export default function Layout() {
   const [collapsed, setCollapsed] = useState(false);
   const { user, logout } = useAuth();
+  // Remove each path from this check as its page gets real data.
+  const isSample = useLocation().pathname !== '/products';
 
   return (
     <div className="flex min-h-screen">
@@ -58,7 +60,7 @@ export default function Layout() {
             <span className="font-semibold text-slate-900">Dynamic Pricing</span>
           </div>
           <div className="flex items-center gap-3 text-sm">
-            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Sample data</span>
+            {isSample && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Sample data</span>}
             <span className="text-slate-500">
               {user.name} · {user.role}
             </span>

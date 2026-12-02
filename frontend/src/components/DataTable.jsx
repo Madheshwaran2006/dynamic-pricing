@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import EmptyState from './EmptyState';
 
-// columns: [{ key, label, render?(row), align?: 'right', sortable?: false }]
+// columns: [{ key, label, render?(row), align?: 'right', sortable?: false, searchKeys?: [] }]
 // Searches, sorts and paginates the rows it is given (client side).
 export default function DataTable({ columns, rows, rowKey = 'id', pageSize = 10, searchable = true }) {
   const [query, setQuery] = useState('');
@@ -13,7 +13,9 @@ export default function DataTable({ columns, rows, rowKey = 'id', pageSize = 10,
     const q = query.trim().toLowerCase();
     const filtered = q
       ? rows.filter((row) =>
-          columns.some((c) => String(row[c.key] ?? '').toLowerCase().includes(q)),
+          columns
+            .flatMap((c) => [c.key, ...(c.searchKeys || [])])
+            .some((key) => String(row[key] ?? '').toLowerCase().includes(q)),
         )
       : rows;
     if (!sort) return filtered;

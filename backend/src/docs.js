@@ -33,3 +33,22 @@ module.exports = {
     },
   },
 };
+
+const op = (summary) => ({
+  summary,
+  security: [{ bearer: [] }],
+  responses: { 200: { description: 'OK' } },
+});
+const idParam = [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }];
+
+Object.assign(module.exports.paths, {
+  '/products': { get: op('List products (page, limit, search, category)'), post: op('Create (admin)') },
+  '/products/{id}': {
+    parameters: idParam,
+    get: op('Get product'),
+    put: op('Update (admin)'),
+    delete: op('Delete (admin)'),
+  },
+  '/products/{id}/stock': { parameters: idParam, patch: op('Update stock (admin)') },
+  '/inventory/status': { get: op('Stock status and days of stock') },
+});
