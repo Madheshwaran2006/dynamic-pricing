@@ -1,135 +1,191 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, UploadCloud } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import Badge from '../components/Badge';
+import { errorMessage } from '../api/client';
+import { fetchProducts } from '../api/products';
+import { downloadTemplate, fetchDaily, generateSales, uploadSales } from '../api/sales';
 import Card from '../components/Card';
+import ConfirmDialog from '../components/ConfirmDialog';
 import DataTable from '../components/DataTable';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
+import SalesTable from '../components/SalesTable';
 import Segmented from '../components/Segmented';
 import { useToast } from '../components/Toast';
-import { uploadPreview } from '../data/uiMockData';
-import { formatDate, formatMoney } from '../format';
+import { useAuth } from '../context/AuthContext';
+import { formatDate } from '../format';
 
 const TABS = ['Upload Historical Sales', 'Synthetic Sales Generator'];
-const sliders = [
-  ['horizon', 'Forecast Horizon', 30, 365, 'days'],
-  ['season', 'Seasonality Amplitude', 0, 100, '%'],
-  ['noise', 'Demand Volatility', 0, 100, '%'],
-  ['sensitivity', 'Price Sensitivity', 0, 100, '%'],
-];
-
-// Draws a preview curve only; the real simulator lives in the ML service.
-const simulate = ({ horizon, season, noise, sensitivity }) =>
-  Array.from({ length: horizon }, (_, i) => ({
-    day: i + 1,
-    units: Math.max(
-      0,
-      Math.round(
-        100 + season * 0.6 * Math.sin(i / 14) + noise * 0.4 * Math.sin(i * 2.7) - sensitivity * 0.3 * Math.sin(i / 7),
-      ),
-    ),
-  }));
-
-const columns = [
-  { key: 'date', label: 'Date', render: (r) => formatDate(r.date) },
+const errorColumns = [
+  { key: 'row', label: 'Row', align: 'right' },
   { key: 'sku', label: 'SKU' },
-  { key: 'units', label: 'Units', align: 'right' },
-  { key: 'price', label: 'Unit price', align: 'right', render: (r) => formatMoney(r.price) },
-  { key: 'status', label: 'Validation', render: (r) => <Badge tone={r.status === 'Valid' ? 'green' : 'red'}>{r.status}</Badge> },
+  { key: 'message', label: 'Problem' },
 ];
 
 export default function Sales() {
   const [tab, setTab] = useState(TABS[0]);
-  const [settings, setSettings] = useState({ horizon: 180, season: 40, noise: 20, sensitivity: 30 });
-  const [preview, setPreview] = useState(() => simulate(settings));
-  const [fileName, setFileName] = useState('');
+  const [products, setProducts] = useState([]);
+  const [daily, setDaily] = useState([]);
+  const [version, setVersion] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState(null);
+  const [settings, setSettings] = useState({ start_date: '', end_date: '', seed: '42' });
+  const [confirming, setConfirming] = useState(false);
   const toast = useToast();
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole('admin');
 
-  const pick = (file) => {
-    if (!file) return;
-    setFileName(file.name);
-    toast('File selected. Upload is not connected yet.');
+  useEffect(() => {
+    fetchProducts().then(setProducts).catch((err) => toast(errorMessage(err), 'error'));
+  }, [toast]);
+
+  useEffect(() => {
+    fetchDaily().then(setDaily).catch((err) => toast(errorMessage(err), 'error'));
+  }, [version, toast]);
+
+  const run = async (action) => {
+    setBusy(true);
+    try {
+      await action();
+      setVersion((v) => v + 1);
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const downloadTemplate = () => {
-    const url = URL.createObjectURL(new Blob(['date,sku,units_sold,unit_price\n'], { type: 'text/csv' }));
-    Object.assign(document.createElement('a'), { href: url, download: 'sales_template.csv' }).click();
-    URL.revokeObjectURL(url);
+  const upload = (file) => {
+    if (!file || busy) return;
+    setReport(null);
+    run(async () => {
+      const result = await uploadSales(file);
+      setReport({ ...result, name: file.name });
+      toast(`Imported ${result.imported} of ${result.total_rows} rows`, result.imported ? 'success' : 'error');
+    });
   };
+
+  const generate = () => {
+    setConfirming(false);
+    const body = {};
+    if (settings.start_date) body.start_date = settings.start_date;
+    if (settings.end_date) body.end_date = settings.end_date;
+    if (settings.seed !== '') body.seed = Number(settings.seed);
+    run(async () => {
+      const result = await generateSales(body);
+      toast(`Generated ${result.rows.toLocaleString('en-IN')} rows for ${result.products} products`);
+    });
+  };
+
+  const field = (key, label, type) => (
+    <label className="block text-sm font-medium">
+      {label}
+      <input
+        className="input mt-1"
+        type={type}
+        min={type === 'number' ? 0 : undefined}
+        value={settings[key]}
+        onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+      />
+    </label>
+  );
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Sales Data" actions={<Segmented label="Data source" options={TABS} value={tab} onChange={setTab} />} />
-      {tab === TABS[0] ? (
+      <PageHeader
+        title="Sales Data"
+        actions={isAdmin && <Segmented label="Data source" options={TABS} value={tab} onChange={setTab} />}
+      />
+      {isAdmin && tab === TABS[0] && (
         <>
           <Card>
             <label
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                pick(e.dataTransfer.files[0]);
+                upload(e.dataTransfer.files[0]);
               }}
               className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line py-10 text-sm text-slate-500 focus-within:border-primary-500 hover:border-primary-500"
             >
               <UploadCloud size={32} />
-              <span className="font-medium text-slate-700">{fileName || 'Drag and drop a CSV, or click to browse'}</span>
-              Columns: date, sku, units_sold, unit_price
-              <input type="file" accept=".csv" className="sr-only" onChange={(e) => pick(e.target.files[0])} />
+              <span className="font-medium text-slate-700">
+                {busy ? 'Working…' : 'Drag and drop a CSV, or click to browse'}
+              </span>
+              Columns: date, sku, units_sold, unit_price (max 5 MB)
+              <input
+                type="file"
+                accept=".csv"
+                className="sr-only"
+                onChange={(e) => {
+                  upload(e.target.files[0]);
+                  e.target.value = '';
+                }}
+              />
             </label>
-            <button onClick={downloadTemplate} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:underline">
+            <button
+              onClick={() => downloadTemplate().catch((err) => toast(errorMessage(err), 'error'))}
+              className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:underline"
+            >
               <Download size={16} /> Download Sample CSV Template
             </button>
           </Card>
-          <Card title="Example of validated rows">
-            <DataTable columns={columns} rows={uploadPreview} searchable={false} />
-          </Card>
+          {report && (
+            <Card title={`Validation report: ${report.name}`}>
+              <p className="mb-3 text-sm text-slate-600">
+                {report.imported} imported ({report.replaced} replaced existing days), {report.failed} rejected, out of{' '}
+                {report.total_rows} rows.
+                {report.failed > report.errors.length && ` Showing the first ${report.errors.length} problems.`}
+              </p>
+              {report.errors.length > 0 && (
+                <DataTable columns={errorColumns} rows={report.errors} rowKey="row" searchable={false} />
+              )}
+            </Card>
+          )}
         </>
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-3">
+      )}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {isAdmin && tab === TABS[1] && (
           <Card title="Generator settings">
             <div className="space-y-4">
-              {sliders.map(([key, label, min, max, unit]) => (
-                <label key={key} className="block text-sm">
-                  <span className="flex justify-between font-medium">
-                    {label}
-                    <span className="text-slate-500">
-                      {settings[key]} {unit}
-                    </span>
-                  </span>
-                  <input
-                    type="range"
-                    className="w-full"
-                    min={min}
-                    max={max}
-                    value={settings[key]}
-                    onChange={(e) => setSettings({ ...settings, [key]: Number(e.target.value) })}
-                  />
-                </label>
-              ))}
-              <button
-                className="btn-primary w-full"
-                onClick={() => {
-                  setPreview(simulate(settings));
-                  toast('Preview updated (nothing saved)');
-                }}
-              >
-                Generate Preview
+              {field('start_date', 'Start date', 'date')}
+              {field('end_date', 'End date', 'date')}
+              {field('seed', 'Random seed', 'number')}
+              <p className="text-xs text-slate-500">Leave the dates empty for the last 2 years.</p>
+              <button className="btn-primary w-full" disabled={busy} onClick={() => setConfirming(true)}>
+                {busy ? 'Generating…' : 'Generate simulated data'}
               </button>
             </div>
           </Card>
-          <Card title="Simulated demand preview" className="lg:col-span-2">
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={preview}>
+        )}
+        <Card
+          title="Daily units sold (all products)"
+          className={isAdmin && tab === TABS[1] ? 'lg:col-span-2' : 'lg:col-span-3'}
+        >
+          {daily.length ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <LineChart data={daily}>
                 <CartesianGrid stroke="#E1E3E5" vertical={false} />
-                <XAxis dataKey="day" fontSize={12} minTickGap={24} />
+                <XAxis dataKey="date" fontSize={12} minTickGap={40} tickFormatter={(d) => formatDate(d).slice(3)} />
                 <YAxis fontSize={12} />
-                <Tooltip labelFormatter={(d) => `Day ${d}`} />
-                <Line name="Units" dataKey="units" stroke="#4F46E5" strokeWidth={2} dot={false} />
+                <Tooltip labelFormatter={formatDate} />
+                <Line name="Units" dataKey="units" stroke="#4F46E5" strokeWidth={1.5} dot={false} />
               </LineChart>
             </ResponsiveContainer>
-          </Card>
-        </div>
-      )}
+          ) : (
+            <EmptyState title="No sales data yet" />
+          )}
+        </Card>
+      </div>
+      <SalesTable products={products} version={version} />
+      <ConfirmDialog
+        open={confirming}
+        title="Replace sales data?"
+        message="This deletes all current sales for every product, including uploaded rows, and replaces them with simulated data."
+        confirmLabel="Replace and generate"
+        danger
+        onCancel={() => setConfirming(false)}
+        onConfirm={generate}
+      />
     </div>
   );
 }

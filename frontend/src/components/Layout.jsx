@@ -25,7 +25,7 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(false);
   const { user, logout } = useAuth();
   // Remove each path from this check as its page gets real data.
-  const isSample = useLocation().pathname !== '/products';
+  const isSample = !['/products', '/sales'].includes(useLocation().pathname);
 
   return (
     <div className="flex min-h-screen">

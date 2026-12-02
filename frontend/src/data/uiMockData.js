@@ -48,13 +48,6 @@ export const demandSeries = (category = 'All categories', days = 30) => {
   });
 };
 
-export const uploadPreview = [
-  { id: 1, date: '2026-11-28', sku: 'ELE-001', units: 6, price: 1999, status: 'Valid' },
-  { id: 2, date: '2026-11-28', sku: 'FAS-001', units: 14, price: 599, status: 'Valid' },
-  { id: 3, date: '2026-11-29', sku: 'GRO-002', units: 31, price: 149, status: 'Valid' },
-  { id: 4, date: '2026-11-29', sku: 'XYZ-999', units: 2, price: 100, status: 'Unknown SKU' },
-];
-
 export const categoryTrends = [
   { month: 'Sep', Electronics: 420, Fashion: 610, 'Home & Kitchen': 380, Grocery: 900 },
   { month: 'Oct', Electronics: 690, Fashion: 880, 'Home & Kitchen': 510, Grocery: 960 },
