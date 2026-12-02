@@ -67,3 +67,11 @@ Object.assign(module.exports.paths, {
   '/analysis/declining': { get: op('Products with declining demand') },
   '/analysis/evaluation': { get: op('Latest model metrics and elasticity table') },
 });
+
+Object.assign(module.exports.paths, {
+  '/pricing/run': { post: op('Create recommendations (admin, manager)') },
+  '/pricing/recommendations': { get: op('List (status, page, limit)') },
+  '/pricing/recommendations/{id}/approve': { post: op('Approve: updates price and history') },
+  '/pricing/recommendations/{id}/reject': { post: op('Reject, optional note') },
+  '/pricing/history/{productId}': { get: op('Price history') },
+});

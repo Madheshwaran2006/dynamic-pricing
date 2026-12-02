@@ -68,3 +68,18 @@ class HistoryRequest(BaseModel):
 
 class PredictRequest(HistoryRequest):
     horizon: int = Field(default=30, ge=1, le=90)
+
+
+class PriceItem(BaseModel):
+    id: int
+    cost_price: float = Field(gt=0)
+    current_price: float = Field(gt=0)
+    min_margin_pct: float = Field(ge=0)
+    stock_qty: int = Field(ge=0)
+    demand_30: float = Field(ge=0)
+    elasticity: float = Field(ge=-3.0, le=-0.2)
+    growth_pct: float | None = None
+
+
+class PriceRequest(BaseModel):
+    products: list[PriceItem] = Field(min_length=1, max_length=500)
