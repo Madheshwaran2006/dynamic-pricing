@@ -54,8 +54,3 @@ export const categoryTrends = [
   { month: 'Nov', Electronics: 760, Fashion: 790, 'Home & Kitchen': 470, Grocery: 940 },
 ];
 
-export const modelMetrics = [
-  { label: 'WAPE', value: '14.2%', pill: 'Lower is better', tone: 'gray' },
-  { label: 'Improvement over baseline', value: '+21.5%', pill: 'LightGBM', tone: 'green' },
-  { label: 'p10–p90 coverage', value: '81%', pill: 'Target 80%', tone: 'gray' },
-];
