@@ -46,3 +46,25 @@ class ProductTruth(BaseModel):
 class SimulateResponse(BaseModel):
     sales: list[SalesRow]
     products: list[ProductTruth]
+
+
+class ProductRef(BaseModel):
+    id: int
+    category: str
+    current_price: float = Field(gt=0)
+
+
+class HistoryRow(BaseModel):
+    product_id: int
+    date: date
+    units_sold: float = Field(ge=0)
+    unit_price: float = Field(gt=0)
+
+
+class HistoryRequest(BaseModel):
+    products: list[ProductRef] = Field(min_length=1, max_length=500)
+    sales: list[HistoryRow] = Field(min_length=1, max_length=1_000_000)
+
+
+class PredictRequest(HistoryRequest):
+    horizon: int = Field(default=30, ge=1, le=90)

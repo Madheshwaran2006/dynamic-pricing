@@ -60,3 +60,10 @@ Object.assign(module.exports.paths, {
   '/sales/generate': { post: op('Replace sales with simulated data (admin)') },
   '/sales/upload': { post: op('Upload CSV, multipart field "file" (admin)') },
 });
+
+Object.assign(module.exports.paths, {
+  '/analysis/run': { post: op('Train, analyse and forecast all products (admin, manager)') },
+  '/analysis/trends/{productId}': { get: op('History, forecast and metrics') },
+  '/analysis/declining': { get: op('Products with declining demand') },
+  '/analysis/evaluation': { get: op('Latest model metrics and elasticity table') },
+});

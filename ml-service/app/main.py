@@ -5,6 +5,8 @@ import logging
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from app import forecast
+from app.routes_forecast import router as forecast_router
 from app.schemas import SimulateRequest, SimulateResponse
 from app.simulator import simulate
 
@@ -12,6 +14,9 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Pricing ML Service", version="0.1.0")
+
+
+app.include_router(forecast_router)
 
 
 class Health(BaseModel):
@@ -22,8 +27,14 @@ class Health(BaseModel):
 
 @app.get("/health", response_model=Health)
 def health() -> Health:
-    """Report liveness. Model fields stay empty until a model has been trained."""
-    return Health(status="ok")
+    """Report liveness and the newest trained model."""
+    bundle = forecast.load_latest()
+    if bundle is None:
+        return Health(status="ok")
+    info = bundle["evaluation"]
+    return Health(
+        status="ok", model_version=info["model_version"], last_trained_at=info["trained_at"]
+    )
 
 
 @app.post("/simulate", response_model=SimulateResponse)
