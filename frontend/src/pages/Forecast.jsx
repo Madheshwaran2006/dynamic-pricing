@@ -21,14 +21,28 @@ const number = (v, digits = 1) => (v == null ? '—' : Number(v).toFixed(digits)
 
 const decliningColumns = [
   { key: 'name', label: 'Product', searchKeys: ['sku'] },
-  { key: 'growth_pct', label: 'Growth (28d)', align: 'right', render: (r) => <Badge tone="red">{formatPercent(r.growth_pct)}</Badge> },
-  { key: 'severity', label: 'Severity', render: (r) => <Badge tone={r.severity === 'serious' ? 'red' : 'amber'}>{r.severity}</Badge> },
+  {
+    key: 'growth_pct',
+    label: 'Growth (28d)',
+    align: 'right',
+    render: (r) => <Badge tone="red">{formatPercent(r.growth_pct)}</Badge>,
+  },
+  {
+    key: 'severity',
+    label: 'Severity',
+    render: (r) => <Badge tone={r.severity === 'serious' ? 'red' : 'amber'}>{r.severity}</Badge>,
+  },
   { key: 'stock_qty', label: 'Stock', align: 'right' },
   { key: 'suggested_action', label: 'Suggested action' },
 ];
 const elasticityColumns = [
   { key: 'name', label: 'Product', searchKeys: ['sku'] },
-  { key: 'true_elasticity', label: 'True', align: 'right', render: (r) => number(r.true_elasticity, 2) },
+  {
+    key: 'true_elasticity',
+    label: 'True',
+    align: 'right',
+    render: (r) => number(r.true_elasticity, 2),
+  },
   { key: 'elasticity', label: 'Estimated', align: 'right', render: (r) => number(r.elasticity, 2) },
   {
     key: 'gap',
@@ -39,12 +53,28 @@ const elasticityColumns = [
 ];
 const accuracyColumns = [
   { key: 'name', label: 'Product', searchKeys: ['sku'] },
-  { key: 'wape_model', label: 'LightGBM WAPE %', align: 'right', render: (r) => number(r.wape_model) },
-  { key: 'wape_baseline', label: 'Baseline WAPE %', align: 'right', render: (r) => number(r.wape_baseline) },
+  {
+    key: 'wape_model',
+    label: 'LightGBM WAPE %',
+    align: 'right',
+    render: (r) => number(r.wape_model),
+  },
+  {
+    key: 'wape_baseline',
+    label: 'Baseline WAPE %',
+    align: 'right',
+    render: (r) => number(r.wape_baseline),
+  },
   { key: 'mae', label: 'MAE', align: 'right', render: (r) => number(r.mae, 2) },
   { key: 'rmse', label: 'RMSE', align: 'right', render: (r) => number(r.rmse, 2) },
   { key: 'coverage', label: 'Coverage %', align: 'right', render: (r) => number(r.coverage) },
-  { key: 'model_used', label: 'Model used', render: (r) => <Badge tone={r.model_used === 'lightgbm' ? 'green' : 'amber'}>{r.model_used}</Badge> },
+  {
+    key: 'model_used',
+    label: 'Model used',
+    render: (r) => (
+      <Badge tone={r.model_used === 'lightgbm' ? 'green' : 'amber'}>{r.model_used}</Badge>
+    ),
+  },
 ];
 
 export default function Forecast() {
@@ -63,7 +93,11 @@ export default function Forecast() {
 
   const load = useCallback(async () => {
     try {
-      const [list, latest, falling] = await Promise.all([fetchProducts(), fetchEvaluation(), fetchDeclining()]);
+      const [list, latest, falling] = await Promise.all([
+        fetchProducts(),
+        fetchEvaluation(),
+        fetchDeclining(),
+      ]);
       setProducts(list);
       setEvaluation(latest);
       setDeclining(falling);
@@ -108,7 +142,8 @@ export default function Forecast() {
   const metrics = trends?.metrics;
   const elasticity = (evaluation?.elasticity || []).map((r) => ({
     ...r,
-    gap: r.true_elasticity == null || r.elasticity == null ? null : r.elasticity - r.true_elasticity,
+    gap:
+      r.true_elasticity == null || r.elasticity == null ? null : r.elasticity - r.true_elasticity,
   }));
 
   return (
@@ -121,7 +156,12 @@ export default function Forecast() {
         }
         actions={
           <>
-            <select className="input !w-auto" aria-label="Product" value={id ?? ''} onChange={(e) => setId(Number(e.target.value))}>
+            <select
+              className="input !w-auto"
+              aria-label="Product"
+              value={id ?? ''}
+              onChange={(e) => setId(Number(e.target.value))}
+            >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -161,7 +201,12 @@ export default function Forecast() {
             pill={`Baseline WAPE ${number(overall.wape_baseline)}%`}
             tone={overall.improvement_pct > 0 ? 'green' : 'red'}
           />
-          <KpiCard label="p10–p90 coverage" value={`${number(overall.coverage)}%`} pill="Target 80%" tone="gray" />
+          <KpiCard
+            label="p10–p90 coverage"
+            value={`${number(overall.coverage)}%`}
+            pill="Target 80%"
+            tone="gray"
+          />
         </div>
       )}
       {trends && (
@@ -177,14 +222,22 @@ export default function Forecast() {
                 </>
               )}
               <label className="flex items-center gap-1">
-                <input type="checkbox" checked={showBaseline} onChange={(e) => setShowBaseline(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={showBaseline}
+                  onChange={(e) => setShowBaseline(e.target.checked)}
+                />
                 Baseline
               </label>
             </div>
           }
         >
           {trends.history.length ? (
-            <ForecastChart history={trends.history.slice(-120)} forecast={trends.forecast} showBaseline={showBaseline} />
+            <ForecastChart
+              history={trends.history.slice(-120)}
+              forecast={trends.forecast}
+              showBaseline={showBaseline}
+            />
           ) : (
             <EmptyState title="No sales for this product" />
           )}
@@ -194,12 +247,18 @@ export default function Forecast() {
         <>
           <Card title="Declining demand">
             {declining.length ? (
-              <DataTable columns={decliningColumns} rows={declining} rowKey="product_id" searchable={false} />
+              <DataTable
+                columns={decliningColumns}
+                rows={declining}
+                rowKey="product_id"
+                searchable={false}
+              />
             ) : (
               <EmptyState title="No product is declining" />
             )}
             <p className="mt-3 text-xs text-slate-500">
-              Growth compares the last 28 days with the 28 before, with price changes and festival spikes removed.
+              Growth compares the last 28 days with the 28 before, with price changes and festival
+              spikes removed.
             </p>
           </Card>
           <div className="grid gap-6 xl:grid-cols-2">
@@ -210,17 +269,36 @@ export default function Forecast() {
                   <XAxis type="number" unit="%" fontSize={12} />
                   <YAxis type="category" dataKey="feature" width={150} fontSize={12} interval={0} />
                   <Tooltip formatter={(v) => `${v}%`} />
-                  <Bar name="Importance" dataKey="importance" fill="#4F46E5" radius={[0, 3, 3, 0]} />
+                  <Bar
+                    name="Importance"
+                    dataKey="importance"
+                    fill="#4F46E5"
+                    radius={[0, 3, 3, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </Card>
             <Card title="Price elasticity: true vs estimated">
-              <DataTable columns={elasticityColumns} rows={elasticity} rowKey="product_id" searchable={false} pageSize={12} />
-              <p className="mt-3 text-xs text-slate-500">True values exist only for simulated data.</p>
+              <DataTable
+                columns={elasticityColumns}
+                rows={elasticity}
+                rowKey="product_id"
+                searchable={false}
+                pageSize={12}
+              />
+              <p className="mt-3 text-xs text-slate-500">
+                True values exist only for simulated data.
+              </p>
             </Card>
           </div>
           <Card title="Accuracy by product (last 30 days held out)">
-            <DataTable columns={accuracyColumns} rows={evaluation.products} rowKey="product_id" searchable={false} pageSize={12} />
+            <DataTable
+              columns={accuracyColumns}
+              rows={evaluation.products}
+              rowKey="product_id"
+              searchable={false}
+              pageSize={12}
+            />
           </Card>
         </>
       )}

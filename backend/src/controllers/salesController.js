@@ -17,6 +17,9 @@ function upload(req, res) {
 const list = (req, res) => res.json(service.list(req.valid.query));
 const daily = (req, res) => res.json({ data: service.daily(req.valid.query) });
 const template = (req, res) =>
-  res.attachment('sales_template.csv').type('text/csv').send(`${service.COLUMNS.join(',')}\n`);
+  res
+    .attachment('sales_template.csv')
+    .type('text/csv')
+    .send(`${service.COLUMNS.join(',')}\n`);
 
 module.exports = { generate, upload, list, daily, template };

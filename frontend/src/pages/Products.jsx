@@ -17,7 +17,13 @@ import { createProduct, deleteProduct, fetchProducts, updateProduct } from '../a
 import { formatMoney } from '../format';
 
 const CATEGORIES = ['Electronics', 'Fashion', 'Home & Kitchen', 'Grocery'];
-const tabs = { All: null, Healthy: 'Healthy', Low: 'Low', 'Out of stock': 'Out of stock', Overstock: 'Overstock' };
+const tabs = {
+  All: null,
+  Healthy: 'Healthy',
+  Low: 'Low',
+  'Out of stock': 'Out of stock',
+  Overstock: 'Overstock',
+};
 const bars = { Healthy: 'bg-green-500', Low: 'bg-amber-500', Overstock: 'bg-blue-500' };
 // name, label, input type, extra input props, optional
 const fields = [
@@ -41,7 +47,6 @@ export default function Products() {
   const [formError, setFormError] = useState('');
   const [tab, setTab] = useState('All');
   const [category, setCategory] = useState('All categories');
-  const [selected, setSelected] = useState([]);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const toast = useToast();
@@ -65,7 +70,9 @@ export default function Products() {
 
   const categories = [...new Set([...CATEGORIES, ...rows.map((r) => r.category)])];
   const visible = rows.filter(
-    (r) => (!tabs[tab] || r.stock_status === tabs[tab]) && (category === 'All categories' || r.category === category),
+    (r) =>
+      (!tabs[tab] || r.stock_status === tabs[tab]) &&
+      (category === 'All categories' || r.category === category),
   );
 
   const openForm = (product) => {
@@ -92,7 +99,9 @@ export default function Products() {
       const details = err.response?.data?.error?.details;
       setFormError(
         details
-          ? Object.entries(details).map(([field, messages]) => `${field}: ${messages[0]}`).join('; ')
+          ? Object.entries(details)
+              .map(([field, messages]) => `${field}: ${messages[0]}`)
+              .join('; ')
           : errorMessage(err),
       );
     } finally {
@@ -105,7 +114,6 @@ export default function Products() {
     setDeleting(null);
     try {
       await deleteProduct(id);
-      setSelected((s) => s.filter((x) => x !== id));
       toast('Product deleted');
       await load();
     } catch (err) {
@@ -113,17 +121,7 @@ export default function Products() {
     }
   };
 
-  const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-
   const columns = [
-    {
-      key: 'select',
-      label: '',
-      sortable: false,
-      render: (r) => (
-        <input type="checkbox" aria-label={`Select ${r.name}`} checked={selected.includes(r.id)} onChange={() => toggle(r.id)} />
-      ),
-    },
     {
       key: 'name',
       label: 'Product',
@@ -139,15 +137,26 @@ export default function Products() {
       ),
     },
     { key: 'category', label: 'Category' },
-    { key: 'cost_price', label: 'Base Cost', align: 'right', render: (r) => formatMoney(r.cost_price) },
-    { key: 'current_price', label: 'Current Price', align: 'right', render: (r) => formatMoney(r.current_price) },
+    {
+      key: 'cost_price',
+      label: 'Base Cost',
+      align: 'right',
+      render: (r) => formatMoney(r.cost_price),
+    },
+    {
+      key: 'current_price',
+      label: 'Current Price',
+      align: 'right',
+      render: (r) => formatMoney(r.current_price),
+    },
     {
       key: 'guardrails',
       sortable: false,
       label: 'Min / Max Guardrails',
       render: (r) => (
         <span className="inline-flex items-center gap-1 whitespace-nowrap text-slate-600">
-          <Lock size={14} /> {formatMoney(minPrice(r))} – {formatMoney(Math.round(r.current_price * 1.15))}
+          <Lock size={14} /> {formatMoney(minPrice(r))} –{' '}
+          {formatMoney(Math.round(r.current_price * 1.15))}
         </span>
       ),
     },
@@ -161,7 +170,10 @@ export default function Products() {
             <Badge>{r.stock_status}</Badge>
           </div>
           <div className="h-1.5 rounded-full bg-line">
-            <div className={`h-full rounded-full ${bars[r.stock_status] || ''}`} style={{ width: `${Math.min(100, r.stock_qty / 3)}%` }} />
+            <div
+              className={`h-full rounded-full ${bars[r.stock_status] || ''}`}
+              style={{ width: `${Math.min(100, r.stock_qty / 3)}%` }}
+            />
           </div>
         </div>
       ),
@@ -183,7 +195,11 @@ export default function Products() {
           <button aria-label={`Edit ${r.name}`} onClick={() => openForm(r)}>
             <Pencil size={16} />
           </button>
-          <button aria-label={`Delete ${r.name}`} className="hover:text-down-fg" onClick={() => setDeleting(r)}>
+          <button
+            aria-label={`Delete ${r.name}`}
+            className="hover:text-down-fg"
+            onClick={() => setDeleting(r)}
+          >
             <Trash2 size={16} />
           </button>
         </div>
@@ -195,10 +211,19 @@ export default function Products() {
     <>
       <PageHeader
         title="Products & Inventory"
-        subtitle={selected.length ? `${selected.length} selected` : undefined}
         actions={
           canEdit && (
-            <button className="btn-primary" onClick={() => openForm({ category: CATEGORIES[0], min_margin_pct: 15, stock_qty: 0, reorder_level: 20 })}>
+            <button
+              className="btn-primary"
+              onClick={() =>
+                openForm({
+                  category: CATEGORIES[0],
+                  min_margin_pct: 15,
+                  stock_qty: 0,
+                  reorder_level: 20,
+                })
+              }
+            >
               <Plus size={16} /> Add Product
             </button>
           )
@@ -206,8 +231,18 @@ export default function Products() {
       />
       <Card>
         <div className="mb-4 flex flex-wrap justify-between gap-3">
-          <Segmented label="Stock filter" options={Object.keys(tabs)} value={tab} onChange={setTab} />
-          <select className="input !w-auto" aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <Segmented
+            label="Stock filter"
+            options={Object.keys(tabs)}
+            value={tab}
+            onChange={setTab}
+          />
+          <select
+            className="input !w-auto"
+            aria-label="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             {['All categories', ...categories].map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -218,7 +253,11 @@ export default function Products() {
         {!loading && !loadError && <DataTable columns={columns} rows={visible} pageSize={8} />}
       </Card>
 
-      <Modal open={Boolean(editing)} title={editing?.id ? 'Edit product' : 'Add product'} onClose={closeForm}>
+      <Modal
+        open={Boolean(editing)}
+        title={editing?.id ? 'Edit product' : 'Add product'}
+        onClose={closeForm}
+      >
         {editing && (
           <form onSubmit={save} className="space-y-3">
             {fields.map(([name, label, type, props, optional]) => (

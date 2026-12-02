@@ -126,7 +126,11 @@ function toPdf({ title, period, columns, rows, summary }) {
     const height = Math.max(...cells.map((t, i) => doc.heightOfString(t, { width: sizes[i] }))) + 6;
     if (doc.y + height > doc.page.height - 36) {
       doc.addPage();
-      if (!bold) line(columns.map((c) => c[1]), true);
+      if (!bold)
+        line(
+          columns.map((c) => c[1]),
+          true,
+        );
       doc.font('Helvetica').fontSize(8);
     }
     const y = doc.y;
@@ -136,7 +140,11 @@ function toPdf({ title, period, columns, rows, summary }) {
       doc.text(text, x, y, { width: sizes[i], align });
       x += columns[i][3] * unit;
     });
-    doc.moveTo(36, y + height - 3).lineTo(36 + width, y + height - 3).strokeColor('#E1E3E5').stroke();
+    doc
+      .moveTo(36, y + height - 3)
+      .lineTo(36 + width, y + height - 3)
+      .strokeColor('#E1E3E5')
+      .stroke();
     doc.y = y + height;
   };
 
@@ -145,11 +153,23 @@ function toPdf({ title, period, columns, rows, summary }) {
   if (summary) {
     doc.font('Helvetica-Bold').fontSize(10).text('Executive summary', 36);
     // The built-in PDF fonts cannot draw the rupee sign.
-    doc.font('Helvetica').fontSize(9).text(summary.replace(/\u20b9\s?/g, 'INR '), { width }).moveDown();
+    doc
+      .font('Helvetica')
+      .fontSize(9)
+      .text(summary.replace(/\u20b9\s?/g, 'INR '), { width })
+      .moveDown();
   }
-  line(columns.map((c) => c[1]), true);
+  line(
+    columns.map((c) => c[1]),
+    true,
+  );
   if (!rows.length) doc.moveDown().text('No records for this period.', 36);
-  rows.forEach((row) => line(columns.map(([key, , type]) => show(row[key], type)), false));
+  rows.forEach((row) =>
+    line(
+      columns.map(([key, , type]) => show(row[key], type)),
+      false,
+    ),
+  );
   doc.end();
   return done;
 }
@@ -203,7 +223,11 @@ const FACTS = {
   }),
   inventory: (rows) => {
     const named = (status) => rows.filter((r) => r.stock_status === status);
-    const detail = (r) => ({ name: r.name, stock_units: r.stock_qty, days_of_stock: r.days_of_stock });
+    const detail = (r) => ({
+      name: r.name,
+      stock_units: r.stock_qty,
+      days_of_stock: r.days_of_stock,
+    });
     return {
       total_number_of_products: rows.length,
       number_out_of_stock: named('Out of stock').length,
@@ -240,7 +264,7 @@ async function generate(type, { format, summary, ...range }) {
   const content = await render(report);
   return {
     // The byte order mark makes Excel read the CSV as UTF-8.
-    body: format === 'csv' ? `﻿${content}` : content,
+    body: format === 'csv' ? `${String.fromCharCode(0xfeff)}${content}` : content,
     contentType: TYPES[format],
     filename: `${type}_report.${format}`,
   };

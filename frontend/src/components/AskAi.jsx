@@ -21,7 +21,10 @@ export default function AskAi() {
   const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    if (open) fetchAiStatus().then(setStatus).catch(() => setStatus({ online: false }));
+    if (open)
+      fetchAiStatus()
+        .then(setStatus)
+        .catch(() => setStatus({ online: false }));
   }, [open]);
 
   useEffect(() => {
@@ -42,7 +45,10 @@ export default function AskAi() {
       const result = await askAi(q, history);
       setMessages((list) => [...list, { role: 'assistant', result }]);
     } catch (err) {
-      setMessages((list) => [...list, { role: 'assistant', content: errorMessage(err), error: true }]);
+      setMessages((list) => [
+        ...list,
+        { role: 'assistant', content: errorMessage(err), error: true },
+      ]);
     } finally {
       setBusy(false);
     }
@@ -58,13 +64,19 @@ export default function AskAi() {
       <Drawer open={open} title="AI Pricing Assistant" onClose={close}>
         {offline && (
           <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-            AI assistant offline. {status.reason && `${status.reason}. `}The rest of the app works as usual.
+            AI assistant offline. {status.reason && `${status.reason}. `}The rest of the app works
+            as usual.
           </p>
         )}
         <div className="space-y-3 pb-3">
           {!messages.length &&
             SUGGESTIONS.map((s) => (
-              <button key={s} className="btn-secondary w-full !justify-start text-left" disabled={offline} onClick={() => ask(s)}>
+              <button
+                key={s}
+                className="btn-secondary w-full !justify-start text-left"
+                disabled={offline}
+                onClick={() => ask(s)}
+              >
                 {s}
               </button>
             ))}
@@ -77,10 +89,18 @@ export default function AskAi() {
                   : 'rounded-lg border border-line p-3'
               }
             >
-              {m.result ? <AiAnswer result={m.result} /> : <p className={`text-sm ${m.error ? 'text-down-fg' : ''}`}>{m.content}</p>}
+              {m.result ? (
+                <AiAnswer result={m.result} />
+              ) : (
+                <p className={`text-sm ${m.error ? 'text-down-fg' : ''}`}>{m.content}</p>
+              )}
             </div>
           ))}
-          {busy && <p className="animate-pulse text-sm text-slate-500">Thinking… this can take a minute.</p>}
+          {busy && (
+            <p className="animate-pulse text-sm text-slate-500">
+              Thinking… this can take a minute.
+            </p>
+          )}
           <div ref={end} />
         </div>
         <form
@@ -90,8 +110,19 @@ export default function AskAi() {
             ask(question);
           }}
         >
-          <input className="input" aria-label="Question" placeholder="Ask about demand, stock or prices" maxLength={1000} value={question} onChange={(e) => setQuestion(e.target.value)} />
-          <button className="btn-primary" aria-label="Send" disabled={busy || offline || !question.trim()}>
+          <input
+            className="input"
+            aria-label="Question"
+            placeholder="Ask about demand, stock or prices"
+            maxLength={1000}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
+          <button
+            className="btn-primary"
+            aria-label="Send"
+            disabled={busy || offline || !question.trim()}
+          >
             <Send size={16} />
           </button>
         </form>

@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { z } = require('zod');
-const service = require('../services/pricingService');
+const controller = require('../controllers/pricingController');
 const validate = require('../middleware/validate');
 const { requireRole } = require('../middleware/auth');
 
@@ -17,21 +17,21 @@ const listQuery = validate(
 );
 const manager = requireRole('manager');
 
-router.post('/run', manager, async (req, res, next) => {
-  try {
-    res.json({ data: await service.run() });
-  } catch (err) {
-    next(err);
-  }
-});
-router.get('/recommendations', listQuery, (req, res) => res.json(service.list(req.valid.query)));
-for (const action of ['approve', 'reject']) {
-  router.post(`/recommendations/:id/${action}`, manager, idParam, noteBody, (req, res) =>
-    res.json({ data: service[action](req.valid.params.id, req.valid.body.note || null) }),
-  );
-}
-router.get('/history/:productId', validate(z.object({ productId: id }), 'params'), (req, res) =>
-  res.json({ data: service.history(req.valid.params.productId) }),
+router.post('/run', manager, controller.run);
+router.get('/recommendations', listQuery, controller.list);
+router.post('/recommendations/:id/approve', manager, idParam, noteBody, controller.approve);
+router.post('/recommendations/:id/reject', manager, idParam, noteBody, controller.reject);
+router.get(
+  '/history/:productId',
+  validate(z.object({ productId: id }), 'params'),
+  validate(
+    z.object({
+      page: z.coerce.number().int().min(1).default(1),
+      limit: z.coerce.number().int().min(1).max(100).default(100),
+    }),
+    'query',
+  ),
+  controller.history,
 );
 
 module.exports = router;

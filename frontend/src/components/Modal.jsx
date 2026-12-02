@@ -20,7 +20,11 @@ export default function Modal({ open, title, onClose, footer, children }) {
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-semibold text-slate-900">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-slate-600">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="text-slate-400 hover:text-slate-600"
+          >
             <X size={18} />
           </button>
         </div>

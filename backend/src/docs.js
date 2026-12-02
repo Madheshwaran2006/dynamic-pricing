@@ -42,7 +42,10 @@ const op = (summary) => ({
 const idParam = [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }];
 
 Object.assign(module.exports.paths, {
-  '/products': { get: op('List products (page, limit, search, category)'), post: op('Create (admin)') },
+  '/products': {
+    get: op('List products (page, limit, search, category)'),
+    post: op('Create (admin)'),
+  },
   '/products/{id}': {
     parameters: idParam,
     get: op('Get product'),

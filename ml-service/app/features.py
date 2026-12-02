@@ -11,11 +11,24 @@ import pandas as pd
 from app.simulator import festival_strength
 
 HISTORY_FEATURES = [
-    "lag_7", "lag_14", "lag_28", "rolling_mean_7", "rolling_mean_28", "rolling_std_7",
+    "lag_7",
+    "lag_14",
+    "lag_28",
+    "rolling_mean_7",
+    "rolling_mean_28",
+    "rolling_std_7",
 ]
 FEATURES = [
-    "product_id", "category", "day_of_week", "month", "is_weekend", "is_festival",
-    "days_to_next_festival", *HISTORY_FEATURES, "unit_price", "price_ratio",
+    "product_id",
+    "category",
+    "day_of_week",
+    "month",
+    "is_weekend",
+    "is_festival",
+    "days_to_next_festival",
+    *HISTORY_FEATURES,
+    "unit_price",
+    "price_ratio",
 ]
 CATEGORICAL = ["product_id", "category"]
 
@@ -51,7 +64,9 @@ def _days_to_next_festival(day: date) -> int:
     return 366
 
 
-def add_features(panel: pd.DataFrame, product_ids: list[int], categories: list[str]) -> pd.DataFrame:
+def add_features(
+    panel: pd.DataFrame, product_ids: list[int], categories: list[str]
+) -> pd.DataFrame:
     """Return a copy of the panel (sorted by product and date) with every column in FEATURES."""
     df = panel.sort_values(["product_id", "date"]).reset_index(drop=True)
     units = df.groupby("product_id")["units_sold"]
@@ -59,7 +74,9 @@ def add_features(panel: pd.DataFrame, product_ids: list[int], categories: list[s
         df[f"lag_{lag}"] = units.shift(lag)
     previous = units.shift(1).groupby(df["product_id"])
     for window in (7, 28):
-        df[f"rolling_mean_{window}"] = previous.transform(lambda s, w=window: s.rolling(w, 1).mean())
+        df[f"rolling_mean_{window}"] = previous.transform(
+            lambda s, w=window: s.rolling(w, 1).mean()
+        )
     df["rolling_std_7"] = previous.transform(lambda s: s.rolling(7, 2).std())
     average_price = df.groupby("product_id")["unit_price"].transform(
         lambda s: s.rolling(28, 1).mean()

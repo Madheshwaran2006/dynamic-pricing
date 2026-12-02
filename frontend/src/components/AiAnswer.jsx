@@ -3,7 +3,10 @@ import Badge from './Badge';
 
 // Models answer with light markdown. Show **bold** and bullets as text, never as HTML.
 function RichText({ text }) {
-  const parts = text.replace(/^\s*[*-]\s+/gm, '• ').replace(/^#+\s*/gm, '').split('**');
+  const parts = text
+    .replace(/^\s*[*-]\s+/gm, '• ')
+    .replace(/^#+\s*/gm, '')
+    .split('**');
   return (
     <p className="whitespace-pre-wrap text-slate-800">
       {parts.map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
@@ -32,7 +35,8 @@ export default function AiAnswer({ result }) {
       {result.unverified_numbers?.length > 0 && (
         <p className="flex gap-1 text-xs text-amber-700">
           <AlertTriangle size={14} className="shrink-0" />
-          Check these figures, they are not in the system data: {result.unverified_numbers.join(', ')}
+          Check these figures, they are not in the system data:{' '}
+          {result.unverified_numbers.join(', ')}
         </p>
       )}
     </div>

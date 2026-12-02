@@ -35,7 +35,9 @@ function summary({ days }) {
     pending_recommendations: repo.pendingCount(),
     low_stock_count: low.length,
     low_stock: low
-      .sort((a, b) => a.stock_qty / (a.avg_daily_demand || 1) - b.stock_qty / (b.avg_daily_demand || 1))
+      .sort(
+        (a, b) => a.stock_qty / (a.avg_daily_demand || 1) - b.stock_qty / (b.avg_daily_demand || 1),
+      )
       .map(({ id, sku, name, stock_qty, stock_status, days_of_stock }) => ({
         id,
         sku,

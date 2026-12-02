@@ -10,7 +10,9 @@ export default function Drawer({ open, title, onClose, children }) {
   }, [open, onClose]);
 
   return (
-    <div className={`fixed inset-0 z-40 !mt-0 transition-all duration-300 ${open ? '' : 'invisible'}`}>
+    <div
+      className={`fixed inset-0 z-40 !mt-0 transition-all duration-300 ${open ? '' : 'invisible'}`}
+    >
       <div
         onClick={onClose}
         className={`absolute inset-0 bg-slate-900/40 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
@@ -25,7 +27,11 @@ export default function Drawer({ open, title, onClose, children }) {
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-semibold text-slate-900">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-slate-600">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="text-slate-400 hover:text-slate-600"
+          >
             <X size={18} />
           </button>
         </div>

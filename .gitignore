@@ -10,3 +10,4 @@ __pycache__/
 dist/
 ml-service/artifacts/*.joblib
 *.log
+.ruff_cache/

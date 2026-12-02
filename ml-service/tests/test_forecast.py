@@ -14,7 +14,13 @@ from app.simulator import simulate
 
 PRODUCTS = [
     {"id": 1, "category": "Grocery", "base_price": 100.0, "cost_price": 60.0, "current_price": 100},
-    {"id": 2, "category": "Fashion", "base_price": 500.0, "cost_price": 250.0, "current_price": 500},
+    {
+        "id": 2,
+        "category": "Fashion",
+        "base_price": 500.0,
+        "cost_price": 250.0,
+        "current_price": 500,
+    },
 ]
 END = date(2026, 6, 30)
 

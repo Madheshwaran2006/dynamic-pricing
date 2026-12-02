@@ -52,7 +52,7 @@ def predict(bundle: dict, history: pd.DataFrame, future: pd.DataFrame) -> pd.Dat
         frame["product_id"] = today["product_id"].astype(int).to_numpy()
         frame["date"] = day
         results.append(frame)
-        medians = dict(zip(frame["product_id"], frame["p50"]))
+        medians = dict(zip(frame["product_id"], frame["p50"], strict=False))
         mask = working["date"] == day
         working.loc[mask, "units_sold"] = working.loc[mask, "product_id"].map(medians)
     return pd.concat(results, ignore_index=True)
@@ -63,5 +63,5 @@ def feature_importance(bundle: dict) -> list[dict]:
     booster = bundle["models"]["p50"].booster_
     gain = booster.feature_importance(importance_type="gain")
     total = gain.sum() or 1.0
-    pairs = sorted(zip(booster.feature_name(), gain / total), key=lambda p: -p[1])
+    pairs = sorted(zip(booster.feature_name(), gain / total, strict=False), key=lambda p: -p[1])
     return [{"feature": name, "importance": round(float(v) * 100, 2)} for name, v in pairs]
