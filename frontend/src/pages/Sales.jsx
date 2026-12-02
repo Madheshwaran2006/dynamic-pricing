@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Download, UploadCloud } from 'lucide-react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { errorMessage } from '../api/client';
 import { fetchProducts } from '../api/products';
 import { downloadTemplate, fetchDaily, generateSales, uploadSales } from '../api/sales';
@@ -36,11 +44,15 @@ export default function Sales() {
   const isAdmin = hasRole('admin');
 
   useEffect(() => {
-    fetchProducts().then(setProducts).catch((err) => toast(errorMessage(err), 'error'));
+    fetchProducts()
+      .then(setProducts)
+      .catch((err) => toast(errorMessage(err), 'error'));
   }, [toast]);
 
   useEffect(() => {
-    fetchDaily().then(setDaily).catch((err) => toast(errorMessage(err), 'error'));
+    fetchDaily()
+      .then(setDaily)
+      .catch((err) => toast(errorMessage(err), 'error'));
   }, [version, toast]);
 
   const run = async (action) => {
@@ -61,7 +73,10 @@ export default function Sales() {
     run(async () => {
       const result = await uploadSales(file);
       setReport({ ...result, name: file.name });
-      toast(`Imported ${result.imported} of ${result.total_rows} rows`, result.imported ? 'success' : 'error');
+      toast(
+        `Imported ${result.imported} of ${result.total_rows} rows`,
+        result.imported ? 'success' : 'error',
+      );
     });
   };
 
@@ -73,7 +88,9 @@ export default function Sales() {
     if (settings.seed !== '') body.seed = Number(settings.seed);
     run(async () => {
       const result = await generateSales(body);
-      toast(`Generated ${result.rows.toLocaleString('en-IN')} rows for ${result.products} products`);
+      toast(
+        `Generated ${result.rows.toLocaleString('en-IN')} rows for ${result.products} products`,
+      );
     });
   };
 
@@ -94,7 +111,9 @@ export default function Sales() {
     <div className="space-y-6">
       <PageHeader
         title="Sales Data"
-        actions={isAdmin && <Segmented label="Data source" options={TABS} value={tab} onChange={setTab} />}
+        actions={
+          isAdmin && <Segmented label="Data source" options={TABS} value={tab} onChange={setTab} />
+        }
       />
       {isAdmin && tab === TABS[0] && (
         <>
@@ -132,12 +151,18 @@ export default function Sales() {
           {report && (
             <Card title={`Validation report: ${report.name}`}>
               <p className="mb-3 text-sm text-slate-600">
-                {report.imported} imported ({report.replaced} replaced existing days), {report.failed} rejected, out of{' '}
-                {report.total_rows} rows.
-                {report.failed > report.errors.length && ` Showing the first ${report.errors.length} problems.`}
+                {report.imported} imported ({report.replaced} replaced existing days),{' '}
+                {report.failed} rejected, out of {report.total_rows} rows.
+                {report.failed > report.errors.length &&
+                  ` Showing the first ${report.errors.length} problems.`}
               </p>
               {report.errors.length > 0 && (
-                <DataTable columns={errorColumns} rows={report.errors} rowKey="row" searchable={false} />
+                <DataTable
+                  columns={errorColumns}
+                  rows={report.errors}
+                  rowKey="row"
+                  searchable={false}
+                />
               )}
             </Card>
           )}
@@ -151,7 +176,11 @@ export default function Sales() {
               {field('end_date', 'End date', 'date')}
               {field('seed', 'Random seed', 'number')}
               <p className="text-xs text-slate-500">Leave the dates empty for the last 2 years.</p>
-              <button className="btn-primary w-full" disabled={busy} onClick={() => setConfirming(true)}>
+              <button
+                className="btn-primary w-full"
+                disabled={busy}
+                onClick={() => setConfirming(true)}
+              >
                 {busy ? 'Generating…' : 'Generate simulated data'}
               </button>
             </div>
@@ -165,7 +194,12 @@ export default function Sales() {
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={daily}>
                 <CartesianGrid stroke="#E1E3E5" vertical={false} />
-                <XAxis dataKey="date" fontSize={12} minTickGap={40} tickFormatter={(d) => formatDate(d).slice(3)} />
+                <XAxis
+                  dataKey="date"
+                  fontSize={12}
+                  minTickGap={40}
+                  tickFormatter={(d) => formatDate(d).slice(3)}
+                />
                 <YAxis fontSize={12} />
                 <Tooltip labelFormatter={formatDate} />
                 <Line name="Units" dataKey="units" stroke="#4F46E5" strokeWidth={1.5} dot={false} />

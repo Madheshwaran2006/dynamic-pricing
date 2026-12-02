@@ -4,7 +4,6 @@ function notFound(req, res, next) {
   next(new AppError(404, 'NOT_FOUND', `No route for ${req.method} ${req.path}`));
 }
 
-// eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   const status = err.status || 500;
   if (status >= 500) console.error(err);

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   BarChart3,
+  ChevronDown,
   FileText,
   IndianRupee,
   LayoutDashboard,
@@ -9,8 +10,10 @@ import {
   Menu,
   Package,
   TrendingUp,
+  UserRound,
 } from 'lucide-react';
 import AskAi from './AskAi';
+import LoadingSkeleton from './LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 
 const links = [
@@ -60,16 +63,25 @@ export default function Layout() {
           </div>
           <div className="flex items-center gap-3 text-sm">
             <AskAi />
-            <span className="text-slate-500">
-              {user.name} · {user.role}
-            </span>
-            <button className="btn-secondary" onClick={logout}>
-              <LogOut size={16} /> Log out
-            </button>
+            <details className="relative">
+              <summary className="btn-secondary cursor-pointer list-none">
+                <UserRound size={16} /> {user.name}
+                <ChevronDown size={14} />
+              </summary>
+              <div className="absolute right-0 mt-1 w-56 rounded-lg border border-line bg-white p-3 shadow-lg">
+                <p className="truncate text-slate-700">{user.email}</p>
+                <p className="mb-3 text-xs capitalize text-slate-500">Role: {user.role}</p>
+                <button className="btn-secondary w-full" onClick={logout}>
+                  <LogOut size={16} /> Log out
+                </button>
+              </div>
+            </details>
           </div>
         </header>
         <main className="p-6">
-          <Outlet />
+          <Suspense fallback={<LoadingSkeleton rows={8} />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

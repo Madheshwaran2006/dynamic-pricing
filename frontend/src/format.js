@@ -11,9 +11,14 @@ export const formatPercent = (value) =>
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// Takes YYYY-MM-DD (with or without a time part) and returns "02 Dec 2026".
+// Takes YYYY-MM-DD and returns "02 Dec 2026". Database timestamps ("YYYY-MM-DD HH:MM:SS")
+// are UTC, so they are converted to the local date first.
 export function formatDate(value) {
   if (!value) return '—';
-  const [y, m, d] = String(value).slice(0, 10).split('-');
+  let text = String(value);
+  if (/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(text)) {
+    text = new Date(`${text.replace(' ', 'T')}Z`).toLocaleDateString('en-CA');
+  }
+  const [y, m, d] = text.slice(0, 10).split('-');
   return `${d} ${months[Number(m) - 1]} ${y}`;
 }

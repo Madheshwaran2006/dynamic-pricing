@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { z } = require('zod');
-const service = require('../services/dashboardService');
+const controller = require('../controllers/dashboardController');
 const validate = require('../middleware/validate');
 
 const query = validate(
@@ -10,11 +10,9 @@ const query = validate(
   }),
   'query',
 );
-const send = (fn) => (req, res) => res.json({ data: fn(req.valid.query) });
-
-router.get('/summary', query, send(service.summary));
-router.get('/top-products', query, send(service.topProducts));
-router.get('/category', query, send(service.category));
-router.get('/demand-trend', query, send(service.demandTrend));
+router.get('/summary', query, controller.summary);
+router.get('/top-products', query, controller.topProducts);
+router.get('/category', query, controller.category);
+router.get('/demand-trend', query, controller.demandTrend);
 
 module.exports = router;

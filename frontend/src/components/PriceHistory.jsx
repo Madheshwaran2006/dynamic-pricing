@@ -31,14 +31,22 @@ export default function PriceHistory({ version }) {
   }, [toast]);
 
   useEffect(() => {
-    if (id) fetchPriceHistory(id).then(setRows).catch((err) => toast(errorMessage(err), 'error'));
+    if (id)
+      fetchPriceHistory(id)
+        .then(setRows)
+        .catch((err) => toast(errorMessage(err), 'error'));
   }, [id, version, toast]);
 
   return (
     <Card
       title="Price history"
       actions={
-        <select className="input !w-auto" aria-label="History product" value={id ?? ''} onChange={(e) => setId(Number(e.target.value))}>
+        <select
+          className="input !w-auto"
+          aria-label="History product"
+          value={id ?? ''}
+          onChange={(e) => setId(Number(e.target.value))}
+        >
           {products.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}

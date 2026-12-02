@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
-const service = require('../services/aiService');
+const controller = require('../controllers/aiController');
 const validate = require('../middleware/validate');
 const { requireRole } = require('../middleware/auth');
 
@@ -20,27 +20,9 @@ const limiter = rateLimit({
     res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Please wait a moment' } }),
 });
 
-const send = (fn) => async (req, res, next) => {
-  try {
-    res.json({ data: await fn(req) });
-  } catch (err) {
-    next(err);
-  }
-};
-
-router.get('/status', send(() => service.status()));
-router.post(
-  '/chat',
-  limiter,
-  validate(chatSchema),
-  send((req) => service.chat(req.valid.body, req.headers.authorization)),
-);
-router.post(
-  '/explain/:id',
-  limiter,
-  validate(idSchema, 'params'),
-  send((req) => service.explain(req.valid.params.id)),
-);
-router.post('/reindex', requireRole(), send(() => service.reindex()));
+router.get('/status', controller.status);
+router.post('/chat', limiter, validate(chatSchema), controller.chat);
+router.post('/explain/:id', limiter, validate(idSchema, 'params'), controller.explain);
+router.post('/reindex', requireRole(), controller.reindex);
 
 module.exports = router;

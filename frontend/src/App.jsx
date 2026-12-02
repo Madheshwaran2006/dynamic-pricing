@@ -1,13 +1,15 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
-import Dashboard from './pages/Dashboard';
-import Forecast from './pages/Forecast';
 import Login from './pages/Login';
-import Pricing from './pages/Pricing';
-import Products from './pages/Products';
-import Reports from './pages/Reports';
-import Sales from './pages/Sales';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Forecast = lazy(() => import('./pages/Forecast'));
+const Pricing = lazy(() => import('./pages/Pricing'));
+const Products = lazy(() => import('./pages/Products'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Sales = lazy(() => import('./pages/Sales'));
 
 export default function App() {
   return (

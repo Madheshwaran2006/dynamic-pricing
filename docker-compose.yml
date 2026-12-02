@@ -1,0 +1,42 @@
+# Ports are published on this machine only.
+services:
+  ml-service:
+    build: ./ml-service
+    environment:
+      BACKEND_URL: http://backend:5000
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:7b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      KNOWLEDGE_DIR: /srv/knowledge
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./docs/knowledge:/srv/knowledge:ro
+      - ml-artifacts:/srv/ml-service/artifacts
+    ports:
+      - '127.0.0.1:8000:8000'
+
+  backend:
+    build: ./backend
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      DB_PATH: /app/data/pricing.db
+      FRONTEND_ORIGIN: http://localhost:5173
+      ML_SERVICE_URL: http://ml-service:8000
+    volumes:
+      - db-data:/app/data
+    ports:
+      - '127.0.0.1:5000:5000'
+    depends_on:
+      - ml-service
+
+  frontend:
+    build: ./frontend
+    ports:
+      - '127.0.0.1:5173:5173'
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
+  ml-artifacts:
