@@ -272,7 +272,7 @@ export default function Forecast() {
                   <Bar
                     name="Importance"
                     dataKey="importance"
-                    fill="#4F46E5"
+                    fill="#33418F"
                     radius={[0, 3, 3, 0]}
                   />
                 </BarChart>

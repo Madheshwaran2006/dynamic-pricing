@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, Sparkles } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import {
   CartesianGrid,
   Legend,
@@ -193,7 +193,7 @@ export default function Reports() {
             disabled={invalid || summary?.loading}
             onClick={summarise}
           >
-            <Sparkles size={16} /> Preview AI summary
+            <FileText size={16} /> Preview AI summary
           </button>
         </div>
         <p className="mt-2 text-xs text-slate-500">

@@ -54,7 +54,7 @@ export default function ForecastChart({ history, forecast, showBaseline }) {
         <Line
           name="Actual"
           dataKey="actual"
-          stroke="#4F46E5"
+          stroke="#33418F"
           strokeWidth={1.5}
           dot={false}
           isAnimationActive={false}

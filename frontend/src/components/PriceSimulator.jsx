@@ -74,7 +74,7 @@ export default function PriceSimulator({ rec }) {
             <Line
               name="30-day units"
               dataKey="units"
-              stroke="#4F46E5"
+              stroke="#33418F"
               strokeWidth={2}
               dot={false}
             />

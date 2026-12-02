@@ -34,6 +34,12 @@ export default function Layout() {
       <aside
         className={`sticky top-0 h-screen shrink-0 border-r border-line bg-white p-3 transition-all ${collapsed ? 'w-16' : 'w-60'}`}
       >
+        <div className="mb-6 mt-1 flex items-center gap-3 px-1">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-600 text-white">
+            <IndianRupee size={18} />
+          </span>
+          {!collapsed && <span className="font-semibold text-slate-900">Team 12</span>}
+        </div>
         <nav className="space-y-1">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -43,7 +49,9 @@ export default function Layout() {
               title={label}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? 'bg-primary-50 text-primary-700' : 'text-slate-600 hover:bg-slate-50'
+                  isActive
+                    ? 'bg-slate-100 text-primary-700'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`
               }
             >
@@ -62,7 +70,6 @@ export default function Layout() {
             <span className="font-semibold text-slate-900">Dynamic Pricing</span>
           </div>
           <div className="flex items-center gap-3 text-sm">
-            <AskAi />
             <details className="relative">
               <summary className="btn-secondary cursor-pointer list-none">
                 <UserRound size={16} /> {user.name}
@@ -78,12 +85,13 @@ export default function Layout() {
             </details>
           </div>
         </header>
-        <main className="p-6">
+        <main className="p-6 pb-28">
           <Suspense fallback={<LoadingSkeleton rows={8} />}>
             <Outlet />
           </Suspense>
         </main>
       </div>
+      <AskAi />
     </div>
   );
 }
