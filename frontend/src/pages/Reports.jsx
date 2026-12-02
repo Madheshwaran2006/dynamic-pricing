@@ -1,104 +1,172 @@
-import { useState } from 'react';
-import { FileDown, FileText } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Download } from 'lucide-react';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { fetchDeclining, fetchEvaluation } from '../api/analysis';
+import { errorMessage } from '../api/client';
+import { downloadReport, fetchCategory } from '../api/dashboard';
+import { fetchProducts } from '../api/products';
 import Badge from '../components/Badge';
 import Card from '../components/Card';
+import CategoryBars, { CATEGORY_COLORS } from '../components/CategoryBars';
 import DataTable from '../components/DataTable';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import { useToast } from '../components/Toast';
-import { useAuth } from '../context/AuthContext';
-import { categories, categoryTrends, products } from '../data/uiMockData';
-import { formatMoney, formatPercent } from '../format';
+import { formatPercent } from '../format';
 
-const colors = ['#4F46E5', '#0D9488', '#F59E0B', '#64748B'];
-const elasticity = Array.from({ length: 13 }, (_, i) => {
-  const change = -30 + i * 5;
-  const demand = (e) => Math.round(100 * (1 + change / 100) ** e);
-  return { change, Electronics: demand(-1.8), Fashion: demand(-1.5), 'Home & Kitchen': demand(-1), Grocery: demand(-0.5) };
-});
-const declining = products.filter((p) => p.trend === 'Declining');
+const TYPES = { sales: 'Sales', pricing: 'Pricing', inventory: 'Inventory' };
+const FORMATS = { csv: 'CSV', xlsx: 'Excel (XLSX)', pdf: 'PDF' };
+
+const columns = [
+  { key: 'name', label: 'Product', searchKeys: ['sku'] },
+  { key: 'growth_pct', label: 'Velocity', render: (r) => <Badge tone="red">{formatPercent(r.growth_pct)}</Badge> },
+  { key: 'stock_qty', label: 'Current stock', align: 'right' },
+  { key: 'suggested_action', label: 'Suggested action' },
+  {
+    key: 'link',
+    label: '',
+    sortable: false,
+    render: () => (
+      <Link to="/pricing" className="font-medium text-primary-600 hover:underline">
+        Review pricing
+      </Link>
+    ),
+  },
+];
+
+// Demand index (100 at today's price) from the average estimated elasticity per category.
+function elasticityCurves(evaluation, products) {
+  const category = new Map(products.map((p) => [p.id, p.category]));
+  const groups = {};
+  for (const row of evaluation?.elasticity || []) {
+    if (row.elasticity != null) (groups[category.get(row.product_id)] ||= []).push(row.elasticity);
+  }
+  const names = Object.keys(groups).sort();
+  const data = Array.from({ length: 7 }, (_, i) => {
+    const change = -15 + i * 5;
+    const point = { change };
+    for (const name of names) {
+      const e = groups[name].reduce((a, b) => a + b, 0) / groups[name].length;
+      point[name] = Math.round(100 * (1 + change / 100) ** e * 10) / 10;
+    }
+    return point;
+  });
+  return { names, data };
+}
 
 export default function Reports() {
-  const [cleared, setCleared] = useState([]);
+  const [form, setForm] = useState({ type: 'sales', from: '', to: '', format: 'pdf' });
+  const [busy, setBusy] = useState(false);
+  const [analytics, setAnalytics] = useState(null);
   const toast = useToast();
-  const { hasRole } = useAuth();
-  const exportSoon = (what) => toast(`${what} export is not connected yet`);
 
-  const columns = [
-    { key: 'name', label: 'Product' },
-    { key: 'growth', label: 'Velocity', render: (r) => <Badge tone="red">{formatPercent(r.growth)} MoM</Badge> },
-    { key: 'stock', label: 'Current stock', align: 'right' },
-    { key: 'recommended', label: 'Clearance price', align: 'right', render: (r) => formatMoney(r.recommended) },
-  ];
-  if (hasRole('manager')) {
-    columns.push({
-      key: 'actions',
-      label: '',
-      sortable: false,
-      render: (r) => (
-        <button
-          className="btn-secondary"
-          disabled={cleared.includes(r.id)}
-          onClick={() => {
-            setCleared([...cleared, r.id]);
-            toast(`Clearance price applied to ${r.name} (sample data only)`);
-          }}
-        >
-          {cleared.includes(r.id) ? 'Applied' : 'Apply Clearance Price'}
-        </button>
-      ),
-    });
-  }
+  useEffect(() => {
+    Promise.all([fetchCategory(30), fetchEvaluation(), fetchProducts(), fetchDeclining()])
+      .then(([category, evaluation, products, declining]) =>
+        setAnalytics({ monthly: category.monthly, declining, curves: elasticityCurves(evaluation, products) }),
+      )
+      .catch((err) => toast(errorMessage(err), 'error'));
+  }, [toast]);
+
+  const snapshot = form.type === 'inventory';
+  const invalid = !snapshot && form.from && form.to && form.from > form.to;
+
+  const download = async (e) => {
+    e.preventDefault();
+    const params = { format: form.format };
+    if (!snapshot && form.from) params.from = form.from;
+    if (!snapshot && form.to) params.to = form.to;
+    setBusy(true);
+    try {
+      await downloadReport(form.type, params);
+      toast(`${TYPES[form.type]} report downloaded`);
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const options = (map) =>
+    Object.entries(map).map(([value, label]) => (
+      <option key={value} value={value}>
+        {label}
+      </option>
+    ));
 
   return (
     <div className="space-y-6">
       <PageHeader title="Demand Analytics & Reports" />
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-600">Export pricing and sales results.</p>
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-secondary" onClick={() => exportSoon('CSV')}>
-              <FileDown size={16} /> Download Pricing Report (CSV)
-            </button>
-            <button className="btn-primary" onClick={() => exportSoon('PDF')}>
-              <FileText size={16} /> Download Executive Summary (PDF)
-            </button>
+      <Card title="Download a report">
+        <form onSubmit={download} className="flex flex-wrap items-end gap-3 text-sm font-medium">
+          <label>
+            Report
+            <select className="input mt-1" value={form.type} onChange={set('type')}>
+              {options(TYPES)}
+            </select>
+          </label>
+          <label>
+            From
+            <input className="input mt-1" type="date" disabled={snapshot} value={form.from} onChange={set('from')} />
+          </label>
+          <label>
+            To
+            <input className="input mt-1" type="date" disabled={snapshot} value={form.to} onChange={set('to')} />
+          </label>
+          <label>
+            Format
+            <select className="input mt-1" value={form.format} onChange={set('format')}>
+              {options(FORMATS)}
+            </select>
+          </label>
+          <button className="btn-primary" disabled={busy || invalid}>
+            <Download size={16} /> {busy ? 'Preparing…' : 'Download'}
+          </button>
+        </form>
+        <p className="mt-2 text-xs text-slate-500">
+          {invalid
+            ? 'The From date is after the To date.'
+            : snapshot
+              ? 'The inventory report shows current stock, so dates do not apply.'
+              : 'Leave the dates empty to include everything.'}
+        </p>
+      </Card>
+      {analytics && (
+        <>
+          <div className="grid gap-6 xl:grid-cols-2">
+            <Card title="Category demand trends (units per month, latest may be partial)">
+              {analytics.monthly.length ? <CategoryBars rows={analytics.monthly} /> : <EmptyState title="No sales data yet" />}
+            </Card>
+            <Card title="Price elasticity overview (demand index by price change)">
+              {analytics.curves.names.length ? (
+                <ResponsiveContainer width="100%" height={280}>
+                  <LineChart data={analytics.curves.data}>
+                    <CartesianGrid stroke="#E1E3E5" vertical={false} />
+                    <XAxis dataKey="change" fontSize={12} unit="%" />
+                    <YAxis fontSize={12} domain={['auto', 'auto']} />
+                    <Tooltip labelFormatter={(v) => `Price change ${formatPercent(v)}`} />
+                    <Legend />
+                    {analytics.curves.names.map((name, i) => (
+                      <Line key={name} dataKey={name} type="monotone" stroke={CATEGORY_COLORS[i]} strokeWidth={2} dot={false} />
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <EmptyState title="Run the analysis to see elasticity" />
+              )}
+            </Card>
           </div>
-        </div>
-      </Card>
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="Category Demand Trends (units)">
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={categoryTrends}>
-              <CartesianGrid stroke="#E1E3E5" vertical={false} />
-              <XAxis dataKey="month" fontSize={12} />
-              <YAxis fontSize={12} />
-              <Tooltip />
-              <Legend />
-              {categories.map((c, i) => (
-                <Bar key={c} dataKey={c} fill={colors[i]} radius={[3, 3, 0, 0]} />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-        <Card title="Price Elasticity Overview (demand index by price change)">
-          <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={elasticity}>
-              <CartesianGrid stroke="#E1E3E5" vertical={false} />
-              <XAxis dataKey="change" fontSize={12} unit="%" />
-              <YAxis fontSize={12} />
-              <Tooltip labelFormatter={(v) => `Price change ${formatPercent(v)}`} />
-              <Legend />
-              {categories.map((c, i) => (
-                <Line key={c} dataKey={c} type="monotone" stroke={colors[i]} strokeWidth={2} dot={false} />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        </Card>
-      </div>
-      <Card title="Products with Declining Demand">
-        <DataTable columns={columns} rows={declining} searchable={false} />
-      </Card>
+          <Card title="Products with declining demand">
+            {analytics.declining.length ? (
+              <DataTable columns={columns} rows={analytics.declining} rowKey="product_id" searchable={false} />
+            ) : (
+              <EmptyState title="No declining products" />
+            )}
+          </Card>
+        </>
+      )}
     </div>
   );
 }

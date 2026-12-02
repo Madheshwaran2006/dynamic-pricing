@@ -10,6 +10,8 @@ router.use('/products', require('./products'));
 router.use('/sales', require('./sales'));
 router.use('/analysis', require('./analysis'));
 router.use('/pricing', require('./pricing'));
+router.use('/dashboard', require('./dashboard'));
+router.use('/reports', require('./reports'));
 router.get('/inventory/status', require('../controllers/productController').inventoryStatus);
 
 module.exports = router;

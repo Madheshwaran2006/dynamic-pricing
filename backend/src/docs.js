@@ -75,3 +75,11 @@ Object.assign(module.exports.paths, {
   '/pricing/recommendations/{id}/reject': { post: op('Reject, optional note') },
   '/pricing/history/{productId}': { get: op('Price history') },
 });
+
+Object.assign(module.exports.paths, {
+  '/dashboard/summary': { get: op('KPIs, low stock and declining (days)') },
+  '/dashboard/top-products': { get: op('Top 10 by revenue (days)') },
+  '/dashboard/category': { get: op('Totals and monthly units by category') },
+  '/dashboard/demand-trend': { get: op('Daily actuals and forecast (days, category)') },
+  '/reports/{type}': { get: op('sales, pricing or inventory as csv, xlsx or pdf') },
+});
