@@ -1,6 +1,7 @@
 const repo = require('../repositories/pricingRepository');
 const AppError = require('../utils/AppError');
 const ml = require('./mlClient');
+const ai = require('./aiService');
 
 async function run() {
   const all = repo.inputs();
@@ -53,12 +54,14 @@ function approve(id, note) {
     );
   }
   repo.approve(rec, note);
+  ai.recordDecision(id);
   return repo.find(id);
 }
 
 function reject(id, note) {
   pending(id);
   repo.reject(id, note);
+  ai.recordDecision(id);
   return repo.find(id);
 }
 

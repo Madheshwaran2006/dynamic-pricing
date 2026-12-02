@@ -10,6 +10,7 @@ import {
   Package,
   TrendingUp,
 } from 'lucide-react';
+import AskAi from './AskAi';
 import { useAuth } from '../context/AuthContext';
 
 const links = [
@@ -58,6 +59,7 @@ export default function Layout() {
             <span className="font-semibold text-slate-900">Dynamic Pricing</span>
           </div>
           <div className="flex items-center gap-3 text-sm">
+            <AskAi />
             <span className="text-slate-500">
               {user.name} · {user.role}
             </span>

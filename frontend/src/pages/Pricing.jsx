@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Play, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Play, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { explainRecommendation } from '../api/ai';
 import { errorMessage } from '../api/client';
+import AiAnswer from '../components/AiAnswer';
 import { decide, fetchRecommendations, runPricing } from '../api/pricing';
 import Badge from '../components/Badge';
 import Card from '../components/Card';
@@ -35,6 +37,7 @@ export default function Pricing() {
   const [simulating, setSimulating] = useState(null);
   const [open, setOpen] = useState(false);
   const [version, setVersion] = useState(0);
+  const [explaining, setExplaining] = useState(null);
   const toast = useToast();
   const { hasRole } = useAuth();
   const canDecide = hasRole('manager');
@@ -87,6 +90,19 @@ export default function Pricing() {
     }
     if (done) toast(`${done} recommendation(s) ${action === 'approve' ? 'approved' : 'rejected'}`);
     await refresh();
+  };
+
+  const closeExplain = useCallback(() => setExplaining(null), []);
+  const explain = async (rec) => {
+    setExplaining({ rec });
+    // Ignore the reply if the dialog was closed or another product was opened meanwhile.
+    const finish = (extra) =>
+      setExplaining((current) => (current?.rec.id === rec.id ? { rec, ...extra } : current));
+    try {
+      finish({ result: await explainRecommendation(rec.id) });
+    } catch (err) {
+      finish({ error: errorMessage(err) });
+    }
   };
 
   const closeModal = useCallback(() => setDeciding(null), []);
@@ -149,6 +165,12 @@ export default function Pricing() {
         <p className="min-w-[16rem] max-w-sm text-xs text-slate-600">
           {r.reason}
           {r.manager_note && <span className="mt-1 block italic">Note: {r.manager_note}</span>}
+          <button
+            className="mt-1 flex items-center gap-1 font-medium text-primary-600 hover:underline"
+            onClick={() => explain(r)}
+          >
+            <Sparkles size={13} /> Explain
+          </button>
         </p>
       ),
     },
@@ -288,6 +310,13 @@ export default function Pricing() {
               <textarea className="input mt-1" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
             </label>
           </>
+        )}
+      </Modal>
+      <Modal open={Boolean(explaining)} title={`Explanation: ${explaining?.rec.name}`} onClose={closeExplain}>
+        {explaining?.result && <AiAnswer result={explaining.result} />}
+        {explaining?.error && <p className="text-sm text-down-fg">{explaining.error}</p>}
+        {explaining && !explaining.result && !explaining.error && (
+          <p className="animate-pulse text-sm text-slate-500">Writing… this can take a minute.</p>
         )}
       </Modal>
       <ConfirmDialog

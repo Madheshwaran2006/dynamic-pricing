@@ -83,3 +83,11 @@ Object.assign(module.exports.paths, {
   '/dashboard/demand-trend': { get: op('Daily actuals and forecast (days, category)') },
   '/reports/{type}': { get: op('sales, pricing or inventory as csv, xlsx or pdf') },
 });
+
+Object.assign(module.exports.paths, {
+  '/ai/status': { get: op('Is the assistant online') },
+  '/ai/chat': { post: op('Ask a question') },
+  '/ai/explain/{id}': { post: op('Explain a recommendation') },
+  '/ai/reindex': { post: op('Rebuild the knowledge index (admin)') },
+  '/reports/{type}/summary': { get: op('AI executive summary') },
+});

@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from app import forecast
+from app.ai.routes import router as ai_router
 from app.pricing import recommend
 from app.routes_forecast import router as forecast_router
 from app.schemas import PriceRequest, SimulateRequest, SimulateResponse
@@ -18,6 +19,7 @@ app = FastAPI(title="Pricing ML Service", version="0.1.0")
 
 
 app.include_router(forecast_router)
+app.include_router(ai_router)
 
 
 class Health(BaseModel):

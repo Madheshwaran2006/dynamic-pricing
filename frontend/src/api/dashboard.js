@@ -8,7 +8,7 @@ export const fetchCategory = (days) => get('category', { days });
 export const fetchDemandTrend = (days, category) => get('demand-trend', { days, category });
 
 export async function downloadReport(type, params) {
-  const { data } = await api.get(`/reports/${type}`, { params, responseType: 'blob' });
+  const { data } = await api.get(`/reports/${type}`, { params, responseType: 'blob', timeout: 400_000 });
   const url = URL.createObjectURL(data);
   const link = Object.assign(document.createElement('a'), { href: url, download: `${type}_report.${params.format}` });
   link.click();
