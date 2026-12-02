@@ -7,6 +7,7 @@ router.use('/auth', require('./auth'));
 // Everything mounted below this line needs a valid token.
 router.use(requireAuth);
 router.use('/products', require('./products'));
+router.use('/sales', require('./sales'));
 router.get('/inventory/status', require('../controllers/productController').inventoryStatus);
 
 module.exports = router;
