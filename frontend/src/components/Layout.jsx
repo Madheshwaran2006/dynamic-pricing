@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import {
+  BarChart3,
+  FileText,
+  IndianRupee,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  TrendingUp,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+
+const links = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/products', label: 'Products & Inventory', icon: Package },
+  { to: '/sales', label: 'Sales Data', icon: BarChart3 },
+  { to: '/forecast', label: 'Demand & Forecast', icon: TrendingUp },
+  { to: '/pricing', label: 'Pricing', icon: IndianRupee },
+  { to: '/reports', label: 'Reports', icon: FileText },
+];
+
+export default function Layout() {
+  const [collapsed, setCollapsed] = useState(false);
+  const { user, logout } = useAuth();
+
+  return (
+    <div className="flex min-h-screen">
+      <aside
+        className={`shrink-0 border-r border-slate-200 bg-white p-3 transition-all ${collapsed ? 'w-16' : 'w-60'}`}
+      >
+        <nav className="space-y-1">
+          {links.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              title={label}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
+                  isActive ? 'bg-primary-50 text-primary-700' : 'text-slate-600 hover:bg-slate-50'
+                }`
+              }
+            >
+              <Icon size={18} className="shrink-0" />
+              {!collapsed && label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar">
+              <Menu size={20} />
+            </button>
+            <span className="font-semibold text-slate-900">Dynamic Pricing</span>
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            <span className="text-slate-500">
+              {user.name} · {user.role}
+            </span>
+            <button className="btn-secondary" onClick={logout}>
+              <LogOut size={16} /> Log out
+            </button>
+          </div>
+        </header>
+        <main className="p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

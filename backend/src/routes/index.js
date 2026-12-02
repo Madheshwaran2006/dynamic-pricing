@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const { requireAuth } = require('../middleware/auth');
+
+router.get('/health', (req, res) => res.json({ data: { status: 'ok' } }));
+router.use('/auth', require('./auth'));
+
+// Everything mounted below this line needs a valid token.
+router.use(requireAuth);
+// router.use('/products', require('./products'));
+
+module.exports = router;
