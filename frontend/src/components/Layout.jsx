@@ -28,7 +28,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen">
       <aside
-        className={`shrink-0 border-r border-slate-200 bg-white p-3 transition-all ${collapsed ? 'w-16' : 'w-60'}`}
+        className={`sticky top-0 h-screen shrink-0 border-r border-line bg-white p-3 transition-all ${collapsed ? 'w-16' : 'w-60'}`}
       >
         <nav className="space-y-1">
           {links.map(({ to, label, icon: Icon }) => (
@@ -50,7 +50,7 @@ export default function Layout() {
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white px-6 py-3">
           <div className="flex items-center gap-3">
             <button onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar">
               <Menu size={20} />
@@ -58,6 +58,7 @@ export default function Layout() {
             <span className="font-semibold text-slate-900">Dynamic Pricing</span>
           </div>
           <div className="flex items-center gap-3 text-sm">
+            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Sample data</span>
             <span className="text-slate-500">
               {user.name} · {user.role}
             </span>
