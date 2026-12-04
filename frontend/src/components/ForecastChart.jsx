@@ -44,7 +44,7 @@ export default function ForecastChart({ history, forecast, showBaseline }) {
         />
         <Legend iconType="circle" />
         <Area
-          name="p10–p90 range"
+          name="Possible range"
           dataKey="band"
           fill="#0D9488"
           fillOpacity={0.18}
@@ -52,7 +52,7 @@ export default function ForecastChart({ history, forecast, showBaseline }) {
           isAnimationActive={false}
         />
         <Line
-          name="Actual"
+          name="Sold"
           dataKey="actual"
           stroke="#33418F"
           strokeWidth={1.5}
@@ -60,7 +60,7 @@ export default function ForecastChart({ history, forecast, showBaseline }) {
           isAnimationActive={false}
         />
         <Line
-          name="7-day average"
+          name="Weekly average"
           dataKey="ma7"
           stroke="#A5B4FC"
           strokeWidth={1.5}
@@ -68,7 +68,7 @@ export default function ForecastChart({ history, forecast, showBaseline }) {
           isAnimationActive={false}
         />
         <Line
-          name="Forecast (p50)"
+          name="Expected"
           dataKey="p50"
           stroke="#0D9488"
           strokeWidth={2}
@@ -78,7 +78,7 @@ export default function ForecastChart({ history, forecast, showBaseline }) {
         />
         {showBaseline && (
           <Line
-            name="Baseline"
+            name="Simple average method"
             dataKey="baseline"
             stroke="#F59E0B"
             strokeWidth={1.5}

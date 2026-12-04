@@ -7,6 +7,7 @@ import DataTable from '../components/DataTable';
 import ErrorState from '../components/ErrorState';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import Modal from '../components/Modal';
+import NextMonthPlan from '../components/NextMonthPlan';
 import PageHeader from '../components/PageHeader';
 import Segmented from '../components/Segmented';
 import Thumb from '../components/Thumb';
@@ -110,14 +111,18 @@ export default function Products() {
   };
 
   const remove = async () => {
-    const { id } = deleting;
+    const { id, name, sales } = deleting;
     setDeleting(null);
     try {
-      await deleteProduct(id);
+      await deleteProduct(id, Boolean(sales));
       toast('Product deleted');
       await load();
     } catch (err) {
-      toast(errorMessage(err), 'error');
+      const problem = err.response?.data?.error;
+      if (problem?.code === 'HAS_SALES') {
+        // Ask a second time, now saying what would be lost.
+        setDeleting({ id, name, sales: problem.details.sales });
+      } else toast(errorMessage(err), 'error');
     }
   };
 
@@ -252,6 +257,7 @@ export default function Products() {
         {!loading && loadError && <ErrorState message={loadError} onRetry={load} />}
         {!loading && !loadError && <DataTable columns={columns} rows={visible} pageSize={8} />}
       </Card>
+      <NextMonthPlan products={rows} onUpdated={load} />
 
       <Modal
         open={Boolean(editing)}
@@ -299,9 +305,13 @@ export default function Products() {
       </Modal>
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Delete product"
-        message={`Delete ${deleting?.name}? Its sales and price history are deleted too.`}
-        confirmLabel="Delete"
+        title={deleting?.sales ? 'This product has sales history' : 'Delete product'}
+        message={
+          deleting?.sales
+            ? `${deleting.name} has sales history (records: ${deleting.sales}). Deleting it permanently removes the sales and its price history. This cannot be undone.`
+            : `Delete ${deleting?.name}?`
+        }
+        confirmLabel={deleting?.sales ? 'Delete product and sales' : 'Delete'}
         danger
         onCancel={() => setDeleting(null)}
         onConfirm={remove}

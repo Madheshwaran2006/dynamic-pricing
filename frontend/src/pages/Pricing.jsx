@@ -177,7 +177,7 @@ export default function Pricing() {
       sortable: false,
       render: (r) => (
         <p className="min-w-[16rem] max-w-sm text-xs text-slate-600">
-          {r.reason}
+          {r.reason.replace(/ \(elasticity [^)]*\)/, '')}
           {r.manager_note && <span className="mt-1 block italic">Note: {r.manager_note}</span>}
           <button
             className="mt-1 flex items-center gap-1 font-medium text-primary-600 hover:underline"

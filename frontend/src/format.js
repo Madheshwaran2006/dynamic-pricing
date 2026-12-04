@@ -22,3 +22,19 @@ export function formatDate(value) {
   const [y, m, d] = text.slice(0, 10).split('-');
   return `${d} ${months[Number(m) - 1]} ${y}`;
 }
+
+// "2026-12" becomes "Dec 2026".
+export const formatMonth = (month) =>
+  `${months[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+
+export function monthRange(month) {
+  const [year, number] = month.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${lastDay}` };
+}
+
+// Database timestamps are UTC; shown in local time.
+export const formatDateTime = (value) => {
+  const time = new Date(`${value.replace(' ', 'T')}Z`);
+  return `${formatDate(value)}, ${time.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+};

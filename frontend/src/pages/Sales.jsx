@@ -18,6 +18,7 @@ import DataTable from '../components/DataTable';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import SalesTable from '../components/SalesTable';
+import UploadHistory from '../components/UploadHistory';
 import Segmented from '../components/Segmented';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
@@ -37,6 +38,8 @@ export default function Sales() {
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState(null);
+  const [adjustStock, setAdjustStock] = useState(false);
+  const [overwrite, setOverwrite] = useState(null);
   const [settings, setSettings] = useState({ start_date: '', end_date: '', seed: '42' });
   const [confirming, setConfirming] = useState(false);
   const toast = useToast();
@@ -67,11 +70,20 @@ export default function Sales() {
     }
   };
 
-  const upload = (file) => {
+  // "adjust" is remembered so that confirming uses the same choice as the first attempt.
+  const upload = (file, replace = false, adjust = adjustStock) => {
     if (!file || busy) return;
     setReport(null);
     run(async () => {
-      const result = await uploadSales(file);
+      let result;
+      try {
+        result = await uploadSales(file, adjust, replace);
+      } catch (err) {
+        const problem = err.response?.data?.error;
+        if (problem?.code !== 'REPLACE_CONFIRMATION_REQUIRED') throw err;
+        setOverwrite({ file, adjust, ...problem.details });
+        return;
+      }
       setReport({ ...result, name: file.name });
       toast(
         `Imported ${result.imported} of ${result.total_rows} rows`,
@@ -118,6 +130,20 @@ export default function Sales() {
       {isAdmin && tab === TABS[0] && (
         <>
           <Card>
+            <label className="mb-3 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={adjustStock}
+                onChange={(e) => setAdjustStock(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium">Subtract these sales from current stock</span>
+                <span className="block text-slate-500">
+                  Tick for new sales, such as last month&apos;s. Leave unticked for old history.
+                </span>
+              </span>
+            </label>
             <label
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -156,6 +182,23 @@ export default function Sales() {
                 {report.failed > report.errors.length &&
                   ` Showing the first ${report.errors.length} problems.`}
               </p>
+              {report.stock_changes.length > 0 && (
+                <ul className="mb-3 divide-y divide-line text-sm">
+                  {report.stock_changes.map((c) => (
+                    <li key={c.sku} className="flex flex-wrap gap-x-3 py-1.5">
+                      <span className="font-medium">{c.name}</span>
+                      <span>
+                        stock {c.before} → {c.after}
+                      </span>
+                      {c.shortfall > 0 && (
+                        <span className="text-down-fg">
+                          Sold {c.shortfall} more than recorded stock. Please count this item.
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {report.errors.length > 0 && (
                 <DataTable
                   columns={errorColumns}
@@ -210,7 +253,24 @@ export default function Sales() {
           )}
         </Card>
       </div>
+      <UploadHistory version={version} />
       <SalesTable products={products} version={version} />
+      <ConfirmDialog
+        open={Boolean(overwrite)}
+        title="Replace existing sales?"
+        message={
+          overwrite &&
+          `${overwrite.existing} of ${overwrite.total} rows in ${overwrite.file.name} already have sales for that product and date. Rows with different figures: ${overwrite.changed}. Replacing keeps only the figures in this file.`
+        }
+        confirmLabel="Replace"
+        danger
+        onCancel={() => setOverwrite(null)}
+        onConfirm={() => {
+          const { file, adjust } = overwrite;
+          setOverwrite(null);
+          upload(file, true, adjust);
+        }}
+      />
       <ConfirmDialog
         open={confirming}
         title="Replace sales data?"

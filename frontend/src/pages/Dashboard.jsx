@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, IndianRupee, Package, Percent, ShoppingCart, Tag } from 'lucide-react';
+import { Download, Wallet, Package, Percent, ShoppingCart, Tag } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import {
   downloadReport,
@@ -105,7 +105,7 @@ export default function Dashboard() {
         <KpiCard
           label="Revenue"
           value={formatMoney(summary.revenue)}
-          icon={IndianRupee}
+          icon={Wallet}
           {...changePill(summary.revenue_change_pct)}
         />
         <KpiCard

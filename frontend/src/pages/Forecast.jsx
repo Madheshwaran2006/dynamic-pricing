@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fetchDeclining, fetchEvaluation, fetchTrends, runAnalysis } from '../api/analysis';
 import { errorMessage } from '../api/client';
+import { fetchRecommendations } from '../api/pricing';
 import { fetchProducts } from '../api/products';
 import Badge from '../components/Badge';
 import Card from '../components/Card';
@@ -15,7 +17,7 @@ import LoadingSkeleton from '../components/LoadingSkeleton';
 import PageHeader from '../components/PageHeader';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
-import { formatDate, formatPercent } from '../format';
+import { formatDate, formatMoney, formatPercent } from '../format';
 
 const number = (v, digits = 1) => (v == null ? '—' : Number(v).toFixed(digits));
 
@@ -23,13 +25,13 @@ const decliningColumns = [
   { key: 'name', label: 'Product', searchKeys: ['sku'] },
   {
     key: 'growth_pct',
-    label: 'Growth (28d)',
+    label: 'Change in 4 weeks',
     align: 'right',
     render: (r) => <Badge tone="red">{formatPercent(r.growth_pct)}</Badge>,
   },
   {
     key: 'severity',
-    label: 'Severity',
+    label: 'How serious',
     render: (r) => <Badge tone={r.severity === 'serious' ? 'red' : 'amber'}>{r.severity}</Badge>,
   },
   { key: 'stock_qty', label: 'Stock', align: 'right' },
@@ -51,6 +53,9 @@ const elasticityColumns = [
     render: (r) => (r.gap == null ? '—' : r.gap.toFixed(2)),
   },
 ];
+// Plain words for people who do not know the model.
+const DEMAND = { Rising: 'Going up', Stable: 'Steady', Declining: 'Going down' };
+
 const accuracyColumns = [
   { key: 'name', label: 'Product', searchKeys: ['sku'] },
   {
@@ -84,6 +89,8 @@ export default function Forecast() {
   const [declining, setDeclining] = useState([]);
   const [trends, setTrends] = useState(null);
   const [showBaseline, setShowBaseline] = useState(false);
+  const [technical, setTechnical] = useState(false);
+  const [advice, setAdvice] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [running, setRunning] = useState(false);
@@ -93,11 +100,13 @@ export default function Forecast() {
 
   const load = useCallback(async () => {
     try {
-      const [list, latest, falling] = await Promise.all([
+      const [list, latest, falling, pending] = await Promise.all([
         fetchProducts(),
         fetchEvaluation(),
         fetchDeclining(),
+        fetchRecommendations('pending'),
       ]);
+      setAdvice(pending);
       setProducts(list);
       setEvaluation(latest);
       setDeclining(falling);
@@ -129,7 +138,7 @@ export default function Forecast() {
     setRunning(true);
     try {
       const result = await runAnalysis();
-      toast(`Model trained. ${result.declining} product(s) with declining demand.`);
+      toast(`Forecast updated. ${result.declining} product(s) with falling demand.`);
       setVersion((v) => v + 1);
     } catch (err) {
       toast(errorMessage(err), 'error');
@@ -140,6 +149,11 @@ export default function Forecast() {
 
   const overall = evaluation?.overall;
   const metrics = trends?.metrics;
+  const product = products.find((p) => p.id === id);
+  const expected = trends?.forecast.length
+    ? Math.round(trends.forecast.reduce((sum, day) => sum + day.p50, 0))
+    : null;
+  const suggestion = advice.find((r) => r.product_id === id);
   const elasticity = (evaluation?.elasticity || []).map((r) => ({
     ...r,
     gap:
@@ -150,10 +164,7 @@ export default function Forecast() {
     <div className="space-y-6">
       <PageHeader
         title="Demand & Forecast"
-        subtitle={
-          evaluation &&
-          `Model trained ${formatDate(evaluation.trained_at)} · tested on ${formatDate(evaluation.holdout_start)} to ${formatDate(evaluation.holdout_end)}`
-        }
+        subtitle={evaluation && `Last updated ${formatDate(evaluation.trained_at)}`}
         actions={
           <>
             <select
@@ -171,7 +182,7 @@ export default function Forecast() {
             {hasRole('manager') && (
               <button className="btn-primary" disabled={running} onClick={retrain}>
                 <RefreshCw size={16} className={running ? 'animate-spin' : ''} />
-                {running ? 'Training…' : 'Retrain model'}
+                {running ? 'Updating…' : 'Update forecast'}
               </button>
             )}
           </>
@@ -182,46 +193,59 @@ export default function Forecast() {
       {!loading && !error && !evaluation && (
         <Card>
           <EmptyState
-            title="No model yet"
-            message="Add sales data on the Sales Data page, then press Retrain model."
+            title="No forecast yet"
+            message="Add sales data on the Sales Data page, then press Update forecast."
           />
         </Card>
       )}
-      {overall && (
-        <div className="grid gap-6 md:grid-cols-3">
+      {evaluation && trends && product && (
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
-            label="WAPE (LightGBM)"
-            value={`${number(overall.wape_model)}%`}
-            pill={`With fallback ${number(overall.wape_used)}%`}
-            tone="gray"
+            label="Expected sales, next 30 days"
+            value={expected === null ? '—' : `${expected} units`}
           />
           <KpiCard
-            label="Improvement over baseline"
-            value={formatPercent(overall.improvement_pct)}
-            pill={`Baseline WAPE ${number(overall.wape_baseline)}%`}
-            tone={overall.improvement_pct > 0 ? 'green' : 'red'}
+            label="Demand"
+            value={DEMAND[metrics?.trend_label] || '—'}
+            pill={
+              metrics?.growth_pct == null
+                ? undefined
+                : `${formatPercent(metrics.growth_pct)} in 4 weeks`
+            }
+            tone={{ Rising: 'green', Declining: 'red' }[metrics?.trend_label] || 'gray'}
           />
           <KpiCard
-            label="p10–p90 coverage"
-            value={`${number(overall.coverage)}%`}
-            pill="Target 80%"
-            tone="gray"
+            label="Stock now"
+            value={`${product.stock_qty} units`}
+            pill={
+              product.days_of_stock == null
+                ? undefined
+                : `About ${Math.round(product.days_of_stock)} days left`
+            }
+            tone={product.stock_status === 'Healthy' ? 'green' : 'amber'}
+          />
+          <KpiCard
+            label="Suggested price"
+            value={formatMoney(suggestion ? suggestion.recommended_price : product.current_price)}
+            pill={suggestion ? `Now ${formatMoney(product.current_price)}` : 'No change suggested'}
+            tone={suggestion ? 'amber' : 'gray'}
           />
         </div>
       )}
+      {suggestion && (
+        <p className="text-sm">
+          <Link to="/pricing" className="font-medium text-primary-600 hover:underline">
+            Review this price on the Pricing page
+          </Link>
+        </p>
+      )}
       {trends && (
         <Card
-          title={`History and 30-day forecast: ${trends.product.name}`}
+          title={`Sales and next 30 days: ${trends.product.name}`}
           actions={
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {metrics && (
-                <>
-                  <Badge>{metrics.trend_label}</Badge>
-                  <Badge tone="gray">Growth {formatPercent(metrics.growth_pct)}</Badge>
-                  <Badge tone="gray">WAPE {number(metrics.forecast_mape)}%</Badge>
-                </>
-              )}
-              <label className="flex items-center gap-1">
+            technical && (
+              <label className="flex items-center gap-2 text-sm">
+                {metrics && <Badge tone="gray">WAPE {number(metrics.forecast_mape)}%</Badge>}
                 <input
                   type="checkbox"
                   checked={showBaseline}
@@ -229,7 +253,7 @@ export default function Forecast() {
                 />
                 Baseline
               </label>
-            </div>
+            )
           }
         >
           {trends.history.length ? (
@@ -241,11 +265,14 @@ export default function Forecast() {
           ) : (
             <EmptyState title="No sales for this product" />
           )}
+          <p className="mt-2 text-xs text-slate-500">
+            These are estimates. Actual sales can be higher or lower than the shaded range.
+          </p>
         </Card>
       )}
       {evaluation && (
         <>
-          <Card title="Declining demand">
+          <Card title="Products selling less">
             {declining.length ? (
               <DataTable
                 columns={decliningColumns}
@@ -254,13 +281,42 @@ export default function Forecast() {
                 searchable={false}
               />
             ) : (
-              <EmptyState title="No product is declining" />
+              <EmptyState title="No product is selling less" />
             )}
             <p className="mt-3 text-xs text-slate-500">
-              Growth compares the last 28 days with the 28 before, with price changes and festival
-              spikes removed.
+              Compares the last 4 weeks with the 4 weeks before, allowing for price changes and
+              festivals.
             </p>
           </Card>
+          {hasRole() && (
+            <button className="btn-secondary" onClick={() => setTechnical(!technical)}>
+              {technical ? 'Hide technical details' : 'Technical details'}
+            </button>
+          )}
+        </>
+      )}
+      {technical && overall && (
+        <>
+          <div className="grid gap-6 md:grid-cols-3">
+            <KpiCard
+              label="WAPE (LightGBM)"
+              value={`${number(overall.wape_model)}%`}
+              pill={`With fallback ${number(overall.wape_used)}%`}
+              tone="gray"
+            />
+            <KpiCard
+              label="Improvement over baseline"
+              value={formatPercent(overall.improvement_pct)}
+              pill={`Baseline WAPE ${number(overall.wape_baseline)}%`}
+              tone={overall.improvement_pct > 0 ? 'green' : 'red'}
+            />
+            <KpiCard
+              label="p10–p90 coverage"
+              value={`${number(overall.coverage)}%`}
+              pill="Target 80%"
+              tone="gray"
+            />
+          </div>
           <div className="grid gap-6 xl:grid-cols-2">
             <Card title="Feature importance (share of gain)">
               <ResponsiveContainer width="100%" height={380}>

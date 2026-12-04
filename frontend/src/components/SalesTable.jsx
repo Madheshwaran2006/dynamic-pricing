@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../api/client';
-import { fetchSales } from '../api/sales';
-import { formatDate, formatMoney } from '../format';
+import { fetchMonths, fetchSales } from '../api/sales';
+import { formatDate, formatMoney, formatMonth, monthRange } from '../format';
 import Card from './Card';
 import DataTable from './DataTable';
 import EmptyState from './EmptyState';
@@ -29,6 +29,13 @@ export default function SalesTable({ products, version }) {
   const [page, setPage] = useState(1);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [months, setMonths] = useState([]);
+
+  useEffect(() => {
+    fetchMonths()
+      .then(setMonths)
+      .catch(() => setMonths([]));
+  }, [version]);
 
   const load = useCallback(async () => {
     const params = { page, limit: LIMIT };
@@ -77,6 +84,28 @@ export default function SalesTable({ products, version }) {
           {products.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input !w-auto"
+          aria-label="Month"
+          value={
+            months.find(
+              (m) =>
+                monthRange(m.month).from === filters.from && monthRange(m.month).to === filters.to,
+            )?.month ?? ''
+          }
+          onChange={(e) => {
+            const range = e.target.value ? monthRange(e.target.value) : { from: '', to: '' };
+            setFilters({ ...filters, ...range });
+            setPage(1);
+          }}
+        >
+          <option value="">All months</option>
+          {months.map((m) => (
+            <option key={m.month} value={m.month}>
+              {formatMonth(m.month)} ({m.units.toLocaleString('en-IN')} units)
             </option>
           ))}
         </select>

@@ -230,7 +230,7 @@ export default function Reports() {
                 <EmptyState title="No sales data yet" />
               )}
             </Card>
-            <Card title="Price elasticity overview (demand index by price change)">
+            <Card title="How a price change affects sales (today = 100)">
               {analytics.curves.names.length ? (
                 <ResponsiveContainer width="100%" height={280}>
                   <LineChart data={analytics.curves.data}>
@@ -252,7 +252,7 @@ export default function Reports() {
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <EmptyState title="Run the analysis to see elasticity" />
+                <EmptyState title="Update the forecast to see this" />
               )}
             </Card>
           </div>

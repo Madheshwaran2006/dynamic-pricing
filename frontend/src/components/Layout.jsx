@@ -4,7 +4,8 @@ import {
   BarChart3,
   ChevronDown,
   FileText,
-  IndianRupee,
+  Shirt,
+  Tag,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,7 +22,7 @@ const links = [
   { to: '/products', label: 'Products & Inventory', icon: Package },
   { to: '/sales', label: 'Sales Data', icon: BarChart3 },
   { to: '/forecast', label: 'Demand & Forecast', icon: TrendingUp },
-  { to: '/pricing', label: 'Pricing', icon: IndianRupee },
+  { to: '/pricing', label: 'Pricing', icon: Tag },
   { to: '/reports', label: 'Reports', icon: FileText },
 ];
 
@@ -36,9 +37,9 @@ export default function Layout() {
       >
         <div className="mb-6 mt-1 flex items-center gap-3 px-1">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-600 text-white">
-            <IndianRupee size={18} />
+            <Shirt size={18} />
           </span>
-          {!collapsed && <span className="font-semibold text-slate-900">Team 12</span>}
+          {!collapsed && <span className="font-semibold text-slate-900">TrendStitch</span>}
         </div>
         <nav className="space-y-1">
           {links.map(({ to, label, icon: Icon }) => (

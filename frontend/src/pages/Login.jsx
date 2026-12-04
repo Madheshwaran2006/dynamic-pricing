@@ -41,7 +41,7 @@ export default function Login() {
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm">
-        <h1 className="mb-4 text-lg font-semibold text-slate-900">Sign in to Dynamic Pricing</h1>
+        <h1 className="mb-4 text-lg font-semibold text-slate-900">Sign in to TrendStitch</h1>
         <form onSubmit={submit} className="space-y-4">
           {field('email', 'Email', 'email')}
           {field('password', 'Password', 'password')}
