@@ -50,15 +50,19 @@ Object.assign(module.exports.paths, {
     parameters: idParam,
     get: op('Get product'),
     put: op('Update (admin)'),
-    delete: op('Delete (admin)'),
+    delete: op('Delete (admin); needs delete_sales=1 if the product has sales'),
   },
   '/products/{id}/stock': { parameters: idParam, patch: op('Update stock (admin)') },
+  '/inventory/plan': { get: op('Next 30 days: reorder quantity and price advice (safety_pct)') },
   '/inventory/status': { get: op('Stock status and days of stock') },
 });
 
 Object.assign(module.exports.paths, {
   '/sales': { get: op('List sales (product_id, from, to, page, limit)') },
   '/sales/daily': { get: op('Daily unit totals (product_id, from, to)') },
+  '/sales/months': { get: op('Months that have sales') },
+  '/sales/uploads': { get: op('Upload history') },
+  '/sales/uploads/{id}': { get: op('One upload: totals, stock changes and rows') },
   '/sales/template': { get: op('Download CSV template') },
   '/sales/generate': { post: op('Replace sales with simulated data (admin)') },
   '/sales/upload': { post: op('Upload CSV, multipart field "file" (admin)') },

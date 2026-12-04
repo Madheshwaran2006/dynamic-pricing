@@ -9,9 +9,20 @@ const update = (req, res) =>
 const updateStock = (req, res) =>
   res.json({ data: service.updateStock(req.valid.params.id, req.valid.body) });
 const remove = (req, res) => {
-  service.remove(req.valid.params.id);
+  service.remove(req.valid.params.id, req.query.delete_sales === '1');
   res.status(204).end();
 };
 const inventoryStatus = (req, res) => res.json({ data: service.inventoryStatus() });
 
-module.exports = { list, get, create, update, updateStock, remove, inventoryStatus };
+const nextMonthPlan = (req, res) => res.json({ data: service.nextMonthPlan(req.valid.query) });
+
+module.exports = {
+  nextMonthPlan,
+  list,
+  get,
+  create,
+  update,
+  updateStock,
+  remove,
+  inventoryStatus,
+};

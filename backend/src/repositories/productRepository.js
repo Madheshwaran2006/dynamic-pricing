@@ -85,4 +85,35 @@ const update = db.transaction((id, next, previousPrice) => {
 
 const remove = (id) => db.prepare('DELETE FROM products WHERE id = ?').run(id).changes;
 
-module.exports = { list, count, listAll, findById, findIdBySku, create, update, setStock, remove };
+// Forecast demand and any pending price advice for the next-month plan.
+const planInputs = () =>
+  db
+    .prepare(
+      `SELECT p.id,
+              (SELECT SUM(f.predicted_units) FROM forecasts f WHERE f.product_id = p.id) AS demand,
+              (SELECT MIN(f.forecast_date) FROM forecasts f WHERE f.product_id = p.id) AS first_date,
+              (SELECT MAX(f.forecast_date) FROM forecasts f WHERE f.product_id = p.id) AS last_date,
+              m.trend_label,
+              (SELECT r.recommended_price FROM price_recommendations r
+                WHERE r.product_id = p.id AND r.status = 'pending'
+                ORDER BY r.id DESC LIMIT 1) AS recommended_price
+         FROM products p LEFT JOIN product_metrics m ON m.product_id = p.id`,
+    )
+    .all();
+
+const salesCount = (id) =>
+  db.prepare('SELECT COUNT(*) AS n FROM sales WHERE product_id = ?').get(id).n;
+
+module.exports = {
+  salesCount,
+  planInputs,
+  list,
+  count,
+  listAll,
+  findById,
+  findIdBySku,
+  create,
+  update,
+  setStock,
+  remove,
+};

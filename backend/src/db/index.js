@@ -17,6 +17,7 @@ const added = [
   ['forecasts', 'baseline_units', 'REAL'],
   ['product_metrics', 'severity', 'TEXT'],
   ['product_metrics', 'suggested_action', 'TEXT'],
+  ['sales', 'stock_deducted', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 for (const [table, column, type] of added) {
   if (!db.pragma(`table_info(${table})`).some((c) => c.name === column)) {

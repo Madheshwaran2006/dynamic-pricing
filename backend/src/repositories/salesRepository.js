@@ -61,16 +61,88 @@ const replaceAll = db.transaction((rows, truth) => {
 });
 
 // One row per product per day: an uploaded row replaces what was stored for that day.
-const upsert = db.transaction((rows) => {
+// With adjustStock, only units not already subtracted for that day come out of stock, so
+// uploading the same file twice never subtracts twice.
+const upsert = db.transaction((rows, adjustStock) => {
+  const stored = db.prepare(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(stock_deducted), 0) AS deducted
+       FROM sales WHERE product_id = ? AND date = ?`,
+  );
   const remove = db.prepare('DELETE FROM sales WHERE product_id = ? AND date = ?');
-  const insert = db.prepare(insertSql);
+  const insert = db.prepare(
+    `INSERT INTO sales (product_id, date, units_sold, unit_price, stock_deducted)
+     VALUES (@product_id, @date, @units_sold, @unit_price, @stock_deducted)`,
+  );
+  const toSubtract = new Map();
   let replaced = 0;
   for (const row of rows) {
-    if (remove.run(row.product_id, row.date).changes) replaced += 1;
-    insert.run(row);
+    const before = stored.get(row.product_id, row.date);
+    if (before.n) replaced += 1;
+    remove.run(row.product_id, row.date);
+    insert.run({ ...row, stock_deducted: adjustStock ? row.units_sold : before.deducted });
+    if (adjustStock) {
+      const change = row.units_sold - before.deducted;
+      toSubtract.set(row.product_id, (toSubtract.get(row.product_id) || 0) + change);
+    }
+  }
+
+  const stock = db.prepare(
+    `SELECT p.sku, p.name, COALESCE(i.stock_qty, 0) AS qty
+       FROM products p LEFT JOIN inventory i ON i.product_id = p.id WHERE p.id = ?`,
+  );
+  const setStock = db.prepare(
+    'UPDATE inventory SET stock_qty = ?, updated_at = CURRENT_TIMESTAMP WHERE product_id = ?',
+  );
+  const stockChanges = [];
+  for (const [productId, units] of toSubtract) {
+    if (!units) continue;
+    const { sku, name, qty } = stock.get(productId);
+    const after = Math.max(0, qty - units);
+    setStock.run(after, productId);
+    stockChanges.push({
+      sku,
+      name,
+      before: qty,
+      units,
+      after,
+      shortfall: Math.max(0, units - qty),
+    });
   }
   new Set(rows.map((r) => r.product_id)).forEach(clearDerived);
-  return replaced;
+  return { replaced, stockChanges };
 });
 
-module.exports = { list, totals, daily, products, replaceAll, upsert };
+const months = () =>
+  db
+    .prepare(
+      'SELECT substr(date, 1, 7) AS month, SUM(units_sold) AS units FROM sales GROUP BY 1 ORDER BY 1 DESC',
+    )
+    .all();
+
+// How many of these rows would overwrite a stored day, and how many with different figures.
+const overlap = (rows) => {
+  const stored = db.prepare(
+    `SELECT SUM(units_sold) AS units, MAX(unit_price) AS price
+       FROM sales WHERE product_id = ? AND date = ?`,
+  );
+  let existing = 0;
+  let changed = 0;
+  for (const row of rows) {
+    const before = stored.get(row.product_id, row.date);
+    if (before.units === null) continue;
+    existing += 1;
+    if (before.units !== row.units_sold || before.price !== row.unit_price) changed += 1;
+  }
+  return { existing, changed };
+};
+
+module.exports = {
+  overlap,
+  months,
+  list,
+  totals,
+  daily,
+  products,
+  replaceAll,
+  upsert,
+};

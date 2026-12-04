@@ -54,7 +54,16 @@ function updateStock(id, stock) {
   return get(id);
 }
 
-function remove(id) {
+function remove(id, deleteSales) {
+  const sales = repo.salesCount(id);
+  if (sales && !deleteSales) {
+    throw new AppError(
+      409,
+      'HAS_SALES',
+      `This product has ${sales} sales records, so it was not deleted`,
+      { sales },
+    );
+  }
   if (!repo.remove(id)) throw new AppError(404, 'NOT_FOUND', 'Product not found');
 }
 
@@ -67,4 +76,44 @@ function inventoryStatus() {
   return { items, summary };
 }
 
-module.exports = { list, get, create, update, updateStock, remove, inventoryStatus };
+// Order quantity = next 30 days of forecast demand, plus safety stock, minus current stock.
+function nextMonthPlan({ safety_pct: safety }) {
+  const inputs = new Map(repo.planInputs().map((row) => [row.id, row]));
+  let from = null;
+  let to = null;
+  const items = repo.listAll().map((product) => {
+    const { demand, first_date, last_date, trend_label, recommended_price } = inputs.get(
+      product.id,
+    );
+    if (first_date && (!from || first_date < from)) from = first_date;
+    if (last_date && (!to || last_date > to)) to = last_date;
+    const expected = demand === null ? null : Math.round(demand);
+    return {
+      id: product.id,
+      sku: product.sku,
+      name: product.name,
+      stock_qty: product.stock_qty,
+      expected_demand: expected,
+      order_qty:
+        expected === null
+          ? null
+          : Math.max(0, Math.ceil((expected * (100 + safety)) / 100) - product.stock_qty),
+      trend_label,
+      current_price: product.current_price,
+      recommended_price,
+    };
+  });
+  items.sort((a, b) => (b.order_qty ?? -1) - (a.order_qty ?? -1));
+  return { safety_pct: safety, from, to, items };
+}
+
+module.exports = {
+  nextMonthPlan,
+  list,
+  get,
+  create,
+  update,
+  updateStock,
+  remove,
+  inventoryStatus,
+};

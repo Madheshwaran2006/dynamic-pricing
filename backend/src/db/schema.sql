@@ -104,3 +104,29 @@ CREATE TABLE IF NOT EXISTS model_info (
   summary TEXT NOT NULL,
   trained_at TEXT NOT NULL
 );
+
+-- A copy of every uploaded file. Kept apart from "sales", where later uploads replace rows.
+CREATE TABLE IF NOT EXISTS sales_uploads (
+  id INTEGER PRIMARY KEY,
+  filename TEXT NOT NULL,
+  uploaded_by TEXT,
+  total_rows INTEGER NOT NULL,
+  imported INTEGER NOT NULL,
+  replaced INTEGER NOT NULL,
+  failed INTEGER NOT NULL,
+  adjusted_stock INTEGER NOT NULL,
+  stock_changes TEXT NOT NULL,
+  errors TEXT NOT NULL,
+  uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sales_upload_rows (
+  id INTEGER PRIMARY KEY,
+  upload_id INTEGER NOT NULL REFERENCES sales_uploads(id) ON DELETE CASCADE,
+  sku TEXT NOT NULL,
+  name TEXT NOT NULL,
+  date TEXT NOT NULL,
+  units_sold INTEGER NOT NULL,
+  unit_price REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_upload_rows ON sales_upload_rows(upload_id, date);

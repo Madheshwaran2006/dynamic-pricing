@@ -10,7 +10,11 @@ const db = require('../src/db');
 
 const as = (role) => ({ Authorization: `Bearer ${jwt.sign({ id: 1, role }, 'test-secret')}` });
 const upload = (text, name = 'sales.csv', role = 'admin') =>
-  request(app).post('/api/sales/upload').set(as(role)).attach('file', Buffer.from(text), name);
+  request(app)
+    .post('/api/sales/upload')
+    .set(as(role))
+    .field('replace', '1')
+    .attach('file', Buffer.from(text), name);
 const header = 'date,sku,units_sold,unit_price';
 
 afterEach(() => jest.restoreAllMocks());

@@ -1,5 +1,7 @@
 const { parse } = require('csv-parse/sync');
+const db = require('../db');
 const repo = require('../repositories/salesRepository');
+const uploads = require('../repositories/uploadRepository');
 const AppError = require('../utils/AppError');
 const ml = require('./mlClient');
 
@@ -43,7 +45,11 @@ function readCsv(buffer) {
     .map((cells) => Object.fromEntries(COLUMNS.map((c) => [c, cells[header.indexOf(c)] ?? ''])));
 }
 
-function importCsv(buffer) {
+function importCsv(
+  buffer,
+  adjustStock,
+  { filename = 'upload.csv', user = null, replace = false } = {},
+) {
   const records = readCsv(buffer);
   const ids = new Map(repo.products().map((p) => [p.sku.toLowerCase(), p.id]));
   const today = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
@@ -79,8 +85,67 @@ function importCsv(buffer) {
     valid.push({ product_id: productId, date: record.date, units_sold: units, unit_price: price });
   });
 
-  const replaced = valid.length ? repo.upsert(valid) : 0;
-  return { total_rows: records.length, imported: valid.length, replaced, failed, errors };
+  // Nothing is saved until the user agrees to overwrite days that already have sales.
+  const overlap = repo.overlap(valid);
+  if (overlap.existing && !replace) {
+    throw new AppError(
+      409,
+      'REPLACE_CONFIRMATION_REQUIRED',
+      `${overlap.existing} rows already have sales for that product and date`,
+      { ...overlap, total: valid.length },
+    );
+  }
+
+  // Sales, stock and the history entry are saved together or not at all.
+  return db.transaction(() => {
+    const saved = valid.length
+      ? repo.upsert(valid, adjustStock)
+      : { replaced: 0, stockChanges: [] };
+    const result = {
+      total_rows: records.length,
+      imported: valid.length,
+      replaced: saved.replaced,
+      failed,
+      errors,
+      stock_changes: saved.stockChanges,
+    };
+    const upload_id = uploads.create(
+      {
+        filename,
+        uploaded_by: user,
+        total_rows: result.total_rows,
+        imported: result.imported,
+        replaced: result.replaced,
+        failed,
+        adjusted_stock: adjustStock ? 1 : 0,
+        stock_changes: JSON.stringify(result.stock_changes),
+        errors: JSON.stringify(errors),
+      },
+      valid,
+    );
+    return { ...result, upload_id };
+  })();
+}
+
+const present = ({ stock_changes, errors, ...upload }) => ({
+  ...upload,
+  stock_changes: JSON.parse(stock_changes),
+  errors: JSON.parse(errors),
+});
+
+const uploadHistory = () => uploads.list().map(present);
+
+function uploadDetail(id, query) {
+  const upload = uploads.find(id);
+  if (!upload) throw new AppError(404, 'NOT_FOUND', 'Upload not found');
+  return {
+    data: {
+      ...present(upload),
+      products: uploads.productTotals(id),
+      rows: uploads.rows(id, query),
+    },
+    meta: { page: query.page, limit: query.limit, total: upload.imported },
+  };
 }
 
 const list = (query) => {
@@ -91,4 +156,13 @@ const list = (query) => {
   };
 };
 
-module.exports = { generate, importCsv, list, daily: repo.daily, COLUMNS };
+module.exports = {
+  generate,
+  importCsv,
+  list,
+  daily: repo.daily,
+  months: repo.months,
+  uploadHistory,
+  uploadDetail,
+  COLUMNS,
+};

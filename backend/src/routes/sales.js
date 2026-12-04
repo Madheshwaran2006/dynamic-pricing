@@ -50,6 +50,20 @@ const receiveCsv = (req, res, next) =>
 router.get('/', validate(listSchema, 'query'), controller.list);
 router.get('/daily', validate(z.object(filterFields), 'query'), controller.daily);
 router.get('/template', controller.template);
+router.get('/months', controller.months);
+router.get('/uploads', controller.uploads);
+router.get(
+  '/uploads/:id',
+  validate(z.object({ id: z.coerce.number().int().positive() }), 'params'),
+  validate(
+    z.object({
+      page: z.coerce.number().int().min(1).default(1),
+      limit: z.coerce.number().int().min(1).max(100).default(20),
+    }),
+    'query',
+  ),
+  controller.uploadDetail,
+);
 router.post('/generate', requireRole(), validate(generateSchema), controller.generate);
 router.post('/upload', requireRole(), receiveCsv, controller.upload);
 
